@@ -118,6 +118,10 @@ button:focus-visible, a:focus-visible, .q-btn:focus-visible, [tabindex="-1"]:foc
 .header-stripe { height: 3px; background: linear-gradient(90deg, var(--laranja), #f5ac70 55%, rgba(245, 172, 112, .12)); }
 .app-header .q-toolbar { min-height: 70px; max-width: 1600px; margin: 0 auto; }
 .app-header .q-toolbar__title { font-size: 16px; letter-spacing: -.2px; }
+.main-menu-button { flex: 0 0 auto; min-height: 40px; margin-right: 12px; padding: 0 14px; border: 1px solid #f2d3bb; border-radius: 11px; background: linear-gradient(135deg, #fffaf6, var(--laranja-claro)); color: var(--azul); font-size: 12px; font-weight: 650; letter-spacing: .1px; box-shadow: 0 2px 5px rgba(16, 44, 76, .05); transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+.main-menu-button .q-icon { color: var(--laranja); font-size: 18px; }
+.main-menu-button:hover { transform: translateY(-1px); border-color: #e9b98f; background: #fff0e2; box-shadow: 0 5px 12px rgba(16, 44, 76, .1); }
+.main-menu-button:active { transform: translateY(0); }
 .header-status { display: flex; align-items: center; gap: 9px; margin-right: 18px; color: var(--cinza); font-size: 12px; }
 .header-status span { background: #23a179; box-shadow: 0 0 0 4px rgba(35, 161, 121, .1); }
 .user-chip { min-height: 48px; border: 1px solid transparent; border-radius: 12px; padding: 4px 9px; }
@@ -219,6 +223,36 @@ button:focus-visible, a:focus-visible, .q-btn:focus-visible, [tabindex="-1"]:foc
 .stock-filter .q-btn { min-height: 34px; padding: 0 10px; border-radius: 8px !important; font-size: 10px; }
 .busca { width: 260px; }
 .busca .q-field__control { min-height: 38px; }
+.products-heading { position: relative; min-height: 142px; align-items: center; overflow: hidden; margin-bottom: 23px; padding: 23px 26px; border: 1px solid rgba(211, 222, 235, .8); border-radius: 18px; background: radial-gradient(ellipse at 82% 0%, rgba(255, 255, 255, .96), transparent 39%), linear-gradient(115deg, #eaf0f7 0%, #f4f7fb 54%, #fff4e9 100%); }
+.products-heading::after { position: absolute; top: -94px; right: 130px; width: 230px; height: 230px; border: 1px solid rgba(16, 44, 76, .055); border-radius: 50%; content: ""; pointer-events: none; }
+.products-heading-copy { position: relative; z-index: 1; display: flex; align-items: center; gap: 17px; }
+.products-heading-icon { display: grid; width: 54px; height: 54px; flex: 0 0 54px; place-items: center; border: 1px solid rgba(255, 255, 255, .9); border-radius: 16px; color: var(--laranja); background: rgba(255, 255, 255, .8); box-shadow: 0 7px 18px rgba(16, 44, 76, .08); font-size: 25px; }
+.products-eyebrow { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; color: #65768a; }
+.products-eyebrow::before { width: 6px; height: 6px; border-radius: 50%; background: var(--laranja); content: ""; }
+.products-heading .saudacao { font-size: clamp(27px, 3vw, 34px); }
+.products-heading .page-description { margin-top: 5px; }
+.products-heading > .action-primary { position: relative; z-index: 1; }
+.products-card { position: relative; padding: 8px 22px 5px; border-color: #e4e9ef; border-radius: 18px; box-shadow: 0 4px 8px rgba(16, 24, 40, .025), 0 16px 38px rgba(16, 24, 40, .045); }
+.products-card::before { position: absolute; top: 0; right: 22px; left: 22px; height: 2px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, transparent, rgba(232, 121, 36, .3), transparent); content: ""; }
+.catalog-heading { min-width: 215px; }
+.catalog-title-line { display: flex; align-items: center; gap: 9px; }
+.catalog-title-line .table-count { margin: 0; color: #a05c24; background: #fff2e6; }
+.catalog-caption { margin-top: 5px; color: #8993a1; font-size: 10px; }
+.products-card .table-toolbar { gap: 12px; }
+.products-card .stock-filter { padding: 3px; border: 1px solid #edf0f4; border-radius: 11px; background: #f6f7f9; }
+.products-card .stock-filter .q-btn { min-height: 34px; padding: 0 12px; border-radius: 8px !important; font-size: 10px; font-weight: 550; }
+.products-card .stock-filter .q-btn--active { color: var(--azul) !important; background: #fff !important; box-shadow: 0 2px 6px rgba(16, 24, 40, .1); }
+.products-card .busca .q-field__control { min-height: 42px; border-radius: 11px; }
+.products-card .busca .q-field__control:before { border-color: #e3e8ee; }
+.products-card .q-table__top { min-height: 80px; padding-top: 13px; padding-bottom: 16px; }
+.products-card .q-table__middle { border: 1px solid #edf0f4; border-radius: 12px; }
+.products-card .tabela thead tr th { height: 46px; background: #f7f9fb; }
+.products-card .tabela tbody td { height: 58px; }
+.products-empty { display: flex; min-height: 245px; flex-direction: column; align-items: center; justify-content: center; padding: 28px 16px; text-align: center; }
+.products-empty-icon { display: grid; width: 58px; height: 58px; place-items: center; margin-bottom: 14px; border: 1px solid #f3dfcf; border-radius: 18px; color: var(--laranja); background: linear-gradient(145deg, #fffaf6, #fff0e2); font-size: 25px; }
+.products-empty-title { color: var(--azul); font-size: 15px; font-weight: 650; letter-spacing: -.2px; }
+.products-empty-copy { max-width: 350px; margin-top: 6px; color: #818c9b; font-size: 11px; line-height: 1.6; }
+.products-empty-action { min-height: 38px; margin-top: 16px; font-size: 11px; }
 .chip-ok { color: #117451 !important; background: #e8f5ef !important; font-size: 10px; font-weight: 600; }
 .chip-baixo { color: #ae581b !important; background: var(--laranja-claro) !important; font-size: 10px; font-weight: 600; }
 .chip-saida { color: #b42318 !important; background: #fceeee !important; font-size: 10px; font-weight: 600; }
@@ -242,11 +276,17 @@ button:focus-visible, a:focus-visible, .q-btn:focus-visible, [tabindex="-1"]:foc
   .table-toolbar { flex-wrap: wrap; }
   .table-toolbar > .q-space { display: none; }
   .table-toolbar .busca { flex: 1 1 220px; }
+  .products-heading { min-height: 132px; }
+  .products-card .catalog-heading { flex: 1 1 100%; }
+  .products-card .table-toolbar .stock-filter { width: auto; }
+  .products-card .table-toolbar .busca { flex: 1 1 220px; }
 }
 @media (max-width: 599px) {
   .app-header .q-toolbar { min-height: 62px; padding-right: 12px; padding-left: 10px; }
   .app-header .q-toolbar__title { padding-left: 8px; font-size: 14px; }
   .app-header .header-status { display: none; }
+  .main-menu-button { width: 38px; min-width: 38px; height: 38px; min-height: 38px; margin-right: 3px; padding: 0; border-radius: 12px; }
+  .main-menu-button .q-btn__content > .block { display: none; }
   .user-chip { min-width: 40px; margin-left: 2px; padding: 3px; }
   .user-chip .q-avatar { width: 32px; height: 32px; }
   .app-page { min-height: calc(100vh - 62px); padding: 23px 15px 34px; }
@@ -254,6 +294,21 @@ button:focus-visible, a:focus-visible, .q-btn:focus-visible, [tabindex="-1"]:foc
   .heading-actions { width: 100%; align-items: center; justify-content: space-between; }
   .saudacao { font-size: 26px; }
   .page-description { max-width: 340px; font-size: 12px; }
+  .products-heading { min-height: 0; gap: 16px; margin-bottom: 17px; padding: 18px 15px; border-radius: 15px; }
+  .products-heading-copy { gap: 12px; }
+  .products-heading-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; font-size: 20px; }
+  .products-heading .saudacao { font-size: 25px; }
+  .products-heading .page-description { max-width: 245px; font-size: 11px; }
+  .products-heading::after { top: -115px; right: -90px; }
+  .products-card { padding: 7px 12px 4px; border-radius: 15px; }
+  .products-card::before { right: 12px; left: 12px; }
+  .products-card .q-table__top { padding-top: 12px; padding-bottom: 14px; }
+  .products-card .catalog-heading { min-width: 0; }
+  .catalog-caption { font-size: 9px; }
+  .products-card .table-toolbar .stock-filter { flex: 1 1 100%; }
+  .products-card .table-toolbar .busca { flex-basis: 100%; }
+  .products-empty { min-height: 220px; padding-right: 8px; padding-left: 8px; }
+  .products-empty-title { font-size: 14px; }
   .kpi-card { min-height: 137px; padding: 15px; }
   .kpi-icone { width: 35px; height: 35px; margin-bottom: 11px; }
   .kpi-valor { font-size: 26px; }

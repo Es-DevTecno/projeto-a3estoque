@@ -83,6 +83,9 @@
       <q-toolbar class="q-px-lg">
         <q-btn flat round dense icon="menu" color="primary" class="lt-md" :aria-label="menu ? 'Fechar menu de navegação' : 'Abrir menu de navegação'" @click="menu = !menu"></q-btn>
         <q-toolbar-title class="text-primary text-weight-bold">{{ titulos[pagina] }}</q-toolbar-title>
+        <q-btn v-if="pagina !== 'painel'" flat dense no-caps color="primary" icon="home" label="Menu principal" class="main-menu-button" aria-label="Voltar ao menu principal" @click="irPara('painel')">
+          <q-tooltip>Voltar ao menu principal</q-tooltip>
+        </q-btn>
         <div class="header-status gt-sm"><span></span> Sistema operacional</div>
         <q-btn flat round color="primary" icon="refresh" :loading="carregandoDados" aria-label="Atualizar dados" @click="carregarTudo"><q-tooltip>Atualizar dados</q-tooltip></q-btn>
         <q-btn flat round color="primary" icon="notifications_none" aria-label="Abrir alertas" @click="irPara('alertas')">
@@ -224,21 +227,42 @@
         </div>
 
         <div v-if="pagina === 'produtos'">
-          <div class="page-heading">
-            <div><div class="page-eyebrow">INVENTÁRIO</div><h1 class="saudacao">Produtos</h1><p class="page-description">Consulte os níveis de estoque e registre movimentações.</p></div>
+          <div class="page-heading products-heading">
+            <div class="products-heading-copy">
+              <div class="products-heading-icon"><q-icon name="inventory_2" aria-hidden="true"></q-icon></div>
+              <div>
+                <div class="page-eyebrow products-eyebrow">GESTÃO DE INVENTÁRIO</div>
+                <h1 class="saudacao">Produtos</h1>
+                <p class="page-description">Acompanhe seu catálogo e mantenha cada item no nível ideal.</p>
+              </div>
+            </div>
             <q-btn v-if="ehAdmin" unelevated no-caps color="secondary" icon="add" label="Novo produto" class="action-primary gt-sm" @click="dialogProduto = true"></q-btn>
           </div>
-          <q-card flat class="painel-card">
+          <q-card flat class="painel-card products-card">
             <q-table :rows="produtosFiltrados" :columns="colunasProdutos" row-key="id" flat :filter="busca" :pagination="{ rowsPerPage: 10 }" :loading="carregandoDados" no-data-label="Nenhum produto para exibir" class="tabela">
               <template v-slot:top>
                 <div class="table-toolbar">
-                <div class="painel-card-titulo q-mb-none">Catálogo <span class="table-count">{{ produtosFiltrados.length }} itens</span></div>
-                <q-space></q-space>
-                <q-btn-toggle v-model="filtroEstoque" dense no-caps unelevated toggle-color="primary" color="grey-2" text-color="grey-8" class="stock-filter" :options="filtrosEstoque"></q-btn-toggle>
-                <q-input v-model="busca" dense outlined clearable debounce="200" placeholder="Buscar produto ou SKU" aria-label="Buscar produto ou SKU" class="busca q-ml-sm">
-                  <template v-slot:prepend><q-icon name="search"></q-icon></template>
-                </q-input>
-                <q-btn v-if="ehAdmin" class="lt-md q-ml-sm" color="secondary" unelevated no-caps icon="add" aria-label="Novo produto" @click="dialogProduto = true"></q-btn>
+                  <div class="catalog-heading">
+                    <div class="catalog-title-line">
+                      <div class="painel-card-titulo q-mb-none">Seu catálogo</div>
+                      <span class="table-count">{{ produtosFiltrados.length }} {{ produtosFiltrados.length === 1 ? 'item' : 'itens' }}</span>
+                    </div>
+                    <div class="catalog-caption">Produtos cadastrados e situação do estoque</div>
+                  </div>
+                  <q-space></q-space>
+                  <q-btn-toggle v-model="filtroEstoque" dense no-caps unelevated toggle-color="primary" color="grey-2" text-color="grey-8" class="stock-filter" :options="filtrosEstoque"></q-btn-toggle>
+                  <q-input v-model="busca" dense outlined clearable debounce="200" placeholder="Buscar produto ou SKU" aria-label="Buscar produto ou SKU" class="busca q-ml-sm">
+                    <template v-slot:prepend><q-icon name="search"></q-icon></template>
+                  </q-input>
+                  <q-btn v-if="ehAdmin" class="lt-md q-ml-sm" color="secondary" unelevated no-caps icon="add" aria-label="Novo produto" @click="dialogProduto = true"></q-btn>
+                </div>
+              </template>
+              <template v-slot:no-data>
+                <div class="products-empty">
+                  <div class="products-empty-icon"><q-icon :name="produtos.length ? 'search_off' : 'inventory_2'"></q-icon></div>
+                  <div class="products-empty-title">{{ produtos.length ? 'Nenhum produto encontrado' : 'Seu catálogo começa aqui' }}</div>
+                  <div class="products-empty-copy">{{ produtos.length ? 'Experimente ajustar a busca ou selecionar outro filtro.' : 'Cadastre seu primeiro produto para acompanhar quantidades e movimentações.' }}</div>
+                  <q-btn v-if="ehAdmin && !produtos.length" unelevated no-caps color="secondary" icon="add" label="Cadastrar primeiro produto" class="action-primary products-empty-action" @click="dialogProduto = true"></q-btn>
                 </div>
               </template>
               <template v-slot:body-cell-status="props">
