@@ -19,7 +19,7 @@ const app = criarApp({
   usuarioRepository: new UsuarioRepository(firestore),
   authGateway,
   exigirFirebaseOk: diagnostico.exigirOk(),
-  cadastroAberto: process.env.CADASTRO_ABERTO !== 'false',
+  cadastroAberto: process.env.CADASTRO_ABERTO?.trim().toLowerCase() === 'true',
 });
 
 const port = normalizePort(process.env.PORT || '3001');

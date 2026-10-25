@@ -11,13 +11,23 @@ const tratarErros = require('./middlewares/tratarErros');
 const liberado = (req, res, next) => next();
 
 function criarApp({ firebaseAuth, usuarioRepository, authGateway, exigirFirebaseOk = liberado,
-  cadastroAberto = true, checarRevogado = true, log = true }) {
+  cadastroAberto = false, checarRevogado = true, log = true }) {
   const service = new AuthService({ firebaseAuth, usuarioRepository, authGateway, cadastroAberto });
   const controller = new AuthController(service);
 
   const app = express();
   app.disable('x-powered-by');
 
+  app.use((req, res, next) => {
+    res.set({
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    });
+    next();
+  });
   if (log) app.use(logger('short'));
   app.use(express.json({ limit: '10kb' }));
 

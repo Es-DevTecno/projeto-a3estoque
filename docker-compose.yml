@@ -1,58 +1,108 @@
-# Sobe o sistema inteiro: docker compose up --build
-# Escalar o estoque:     docker compose up --build --scale estoque-service=3
+x-seguro: &seguro
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 200
+  mem_limit: 256m
+  cpus: 0.5
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     environment:
-      POSTGRES_USER: a3
-      POSTGRES_PASSWORD: a3senha
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_SENHA:?Rode ./configurar.sh para gerar as senhas do banco}
+      ESTOQUE_DB_SENHA: ${ESTOQUE_DB_SENHA:?Rode ./configurar.sh para gerar as senhas do banco}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
     volumes:
-      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - type: bind
+        source: ./infra/postgres/01-criar-banco.sh
+        target: /docker-entrypoint-initdb.d/01-criar-banco.sh
+        read_only: true
+        bind: { selinux: z }
       - pgdata:/var/lib/postgresql/data
+    networks: [dados]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U a3"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       retries: 10
+    mem_limit: 512m
 
-  # Login: usa Firebase Authentication (senhas) + Firestore (perfis).
-  # Precisa do arquivo firebase/service-account.json e do .env (veja o README).
   auth-service:
+    <<: *seguro
     build: ./services/auth-service
     environment:
       PORT: 3001
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Crie o arquivo .env (copie do .env.example)}
+      NODE_ENV: production
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Crie o arquivo .env (rode ./configurar.sh)}
       FIREBASE_API_KEY: ${FIREBASE_API_KEY:?Coloque FIREBASE_API_KEY no .env}
+      CADASTRO_ABERTO: ${CADASTRO_ABERTO:-false}
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
     volumes:
-      - ./firebase/service-account.json:/run/secrets/firebase.json:ro
+      - type: bind
+        source: ./firebase/service-account.json
+        target: /run/secrets/firebase.json
+        read_only: true
+        bind: { create_host_path: false, selinux: z }
+    networks: [publica]
+    healthcheck: &saude
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
 
   estoque-service:
+    <<: *seguro
     build: ./services/estoque-service
     environment:
       PORT: 3002
-      DATABASE_URL: postgres://a3:a3senha@postgres:5432/estoque_db
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}   # so para conferir o token
+      NODE_ENV: production
+      DATABASE_URL: postgres://estoque_app:${ESTOQUE_DB_SENHA}@postgres:5432/estoque_db
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
     depends_on:
       postgres: { condition: service_healthy }
-    # sem "ports": assim da pra subir varias replicas sem conflito
+    networks: [publica, dados]
+    healthcheck: *saude
 
   notificacao-worker:
+    <<: *seguro
     build: ./services/notificacao-worker
     environment:
-      DATABASE_URL: postgres://a3:a3senha@postgres:5432/estoque_db
+      NODE_ENV: production
+      DATABASE_URL: postgres://estoque_app:${ESTOQUE_DB_SENHA}@postgres:5432/estoque_db
     depends_on:
       postgres: { condition: service_healthy }
+    networks: [dados]
 
   gateway:
-    image: nginx:alpine
+    <<: *seguro
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
     ports:
-      - "8080:80"
-    volumes:
-      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf
-      - ./frontend:/usr/share/nginx/html
+      - "127.0.0.1:${PORTA:-8080}:8080"
     depends_on:
       - auth-service
       - estoque-service
+    networks: [publica]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+networks:
+  publica: {}
+  dados:
+    internal: true
 
 volumes:
   pgdata:

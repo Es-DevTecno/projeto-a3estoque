@@ -1,8 +1,3 @@
-// Teste de concorrencia com k6 (https://k6.io)
-// Uso: k6 run -e TOKEN=<accessToken> -e PRODUTO=1 testes/carga-k6.js
-// 50 usuarios virtuais dando SAIDA de 1 unidade no MESMO produto ao mesmo tempo.
-// Resultado esperado: o saldo nunca fica negativo, e as saidas aceitas
-// batem exatamente com o que havia em estoque.
 import http from 'k6/http';
 import { check } from 'k6';
 

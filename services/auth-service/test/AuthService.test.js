@@ -36,6 +36,7 @@ test('remove a conta Firebase se o perfil não puder ser criado', async () => {
       deleteUser: async () => { contaRemovida = true; },
     },
     usuarioRepository: {
+      total: async () => 0,
       criarPerfil: async () => { throw new Error('Falha no Firestore'); },
       excluirPerfil: async () => { perfilRemovido = true; },
     },
@@ -61,6 +62,25 @@ test('bloqueia cadastro fechado antes de criar conta no Firebase', async () => {
     },
     authGateway: {},
     cadastroAberto: false,
+  });
+
+  await assert.rejects(
+    service.registrar({ nome: 'Novo Usuario', email: 'novo@example.com', senha: 'senha1234' }),
+    { status: 403 }
+  );
+  assert.equal(contaCriada, false);
+});
+
+test('mantém o cadastro fechado por padrão quando há usuários cadastrados', async () => {
+  let contaCriada = false;
+  const service = new AuthService({
+    firebaseAuth: {
+      createUser: async () => { contaCriada = true; },
+    },
+    usuarioRepository: {
+      total: async () => 1,
+    },
+    authGateway: {},
   });
 
   await assert.rejects(

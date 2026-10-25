@@ -17,6 +17,16 @@ function criarApp({ db, log = true }) {
   const app = express();
   app.disable('x-powered-by');
 
+  app.use((req, res, next) => {
+    res.set({
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    });
+    next();
+  });
   if (log) app.use(logger('short'));
   app.use(express.json({ limit: '10kb' }));
   app.use((req, res, next) => { res.set('X-Instancia', os.hostname()); next(); });

@@ -2,7 +2,7 @@
   "info": {
     "name": "A3 Estoque - Microsserviços",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Rode o sistema com `docker compose up --build` (com o .env e o firebase/service-account.json prontos) e execute em ordem. O login (Firebase Authentication) salva o token sozinho."
+    "description": "Rode o sistema com `docker compose up --build` (com o .env e o firebase/service-account.json prontos), defina a variável de coleção `senhaTeste` com uma senha sua e execute em ordem. O login (Firebase Authentication) salva o token sozinho."
   },
   "variable": [
     {
@@ -15,6 +15,10 @@
     },
     {
       "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "senhaTeste",
       "value": ""
     },
     {
@@ -49,7 +53,7 @@
             "description": "O primeiro usuário vira admin.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Guilherme\",\n  \"email\": \"guilherme@a3.com\",\n  \"senha\": \"123456\"\n}",
+              "raw": "{\n  \"nome\": \"Guilherme\",\n  \"email\": \"guilherme@a3.com\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -95,7 +99,7 @@
             "description": "Salva accessToken e refreshToken nas variáveis.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"guilherme@a3.com\",\n  \"senha\": \"123456\"\n}",
+              "raw": "{\n  \"email\": \"guilherme@a3.com\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

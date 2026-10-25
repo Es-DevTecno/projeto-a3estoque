@@ -5,6 +5,12 @@ const UsuarioRepository = require('../repositories/UsuarioRepository');
 
 function criarFirestoreFake() {
   const documentos = new Map();
+  const listarDocumentos = (colecao) => [...documentos.entries()]
+    .filter(([chave]) => chave.startsWith(`${colecao}/`))
+    .map(([chave, dados]) => ({
+      id: chave.slice(colecao.length + 1),
+      data: () => dados,
+    }));
   const criarReferencia = (colecao, id) => {
     const referencia = {
       colecao,
@@ -20,11 +26,19 @@ function criarFirestoreFake() {
   const firestore = {
     collection: (nome) => ({
       doc: (id) => criarReferencia(nome, id),
+      limit: (limite) => ({ tipo: 'consulta', colecao: nome, limite }),
+      count: () => ({
+        get: async () => ({ data: () => ({ count: listarDocumentos(nome).length }) }),
+      }),
     }),
     runTransaction: async (operacao) => {
       const escritas = [];
       const transacao = {
         get: async (referencia) => {
+          if (referencia.tipo === 'consulta') {
+            const docs = listarDocumentos(referencia.colecao).slice(0, referencia.limite);
+            return { empty: docs.length === 0, size: docs.length, docs };
+          }
           const dados = documentos.get(referencia.chave);
           return {
             exists: dados !== undefined,
@@ -75,6 +89,21 @@ test('bloqueia atomicamente novos perfis quando cadastro está fechado', async (
     { status: 403 }
   );
   assert.equal(await repository.total(), 1);
+});
+
+test('não eleva um novo usuário a administrador quando o contador está ausente', async () => {
+  const { firestore, documentos } = criarFirestoreFake();
+  const repository = new UsuarioRepository(firestore);
+  await repository.criarPerfil({ id: 'admin', nome: 'Admin', email: 'admin@example.com' }, false);
+  documentos.delete('sistema/contadores');
+
+  const usuario = await repository.criarPerfil(
+    { id: 'novo', nome: 'Novo Usuario', email: 'novo@example.com' },
+    true
+  );
+
+  assert.equal(usuario.papel, 'operador');
+  assert.equal(await repository.total(), 2);
 });
 
 test('não sobrescreve um perfil existente nem incrementa o contador', async () => {

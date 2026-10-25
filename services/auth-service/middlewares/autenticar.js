@@ -1,3 +1,12 @@
+const ERROS_TOKEN_INVALIDO = new Set([
+  'auth/argument-error',
+  'auth/id-token-expired',
+  'auth/id-token-revoked',
+  'auth/invalid-id-token',
+  'auth/user-disabled',
+  'auth/user-not-found',
+]);
+
 function criarAutenticador(firebaseAuth, { checarRevogado = true } = {}) {
   return async function autenticar(req, res, next) {
     const autorizacao = req.get('authorization') || '';
@@ -11,8 +20,11 @@ function criarAutenticador(firebaseAuth, { checarRevogado = true } = {}) {
       }
       req.usuario = { id: dados.uid, nome: dados.name, email: dados.email, papel: dados.papel };
       next();
-    } catch {
-      res.status(401).json({ erro: 'Token invalido ou expirado' });
+    } catch (erro) {
+      if (ERROS_TOKEN_INVALIDO.has(erro.code)) {
+        return res.status(401).json({ erro: 'Token invalido ou expirado' });
+      }
+      next(erro);
     }
   };
 }

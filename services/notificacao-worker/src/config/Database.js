@@ -1,10 +1,5 @@
 const { Pool } = require('pg');
 
-/**
- * Classe Database (padrao Singleton): uma unica pool de conexoes por processo.
- * A pool e o que permite atender muitos acessos simultaneos sem abrir
- * uma conexao nova a cada requisicao.
- */
 class Database {
   static #instancia = null;
 
@@ -23,7 +18,6 @@ class Database {
     return this.pool.query(sql, params);
   }
 
-  /** Executa uma funcao dentro de uma transacao (BEGIN/COMMIT/ROLLBACK). */
   async transacao(fn) {
     const client = await this.pool.connect();
     try {
@@ -39,7 +33,6 @@ class Database {
     }
   }
 
-  /** Tenta conectar algumas vezes (o banco pode demorar a subir). */
   async aguardarConexao(tentativas = 10) {
     for (let i = 1; i <= tentativas; i++) {
       try { await this.query('SELECT 1'); return; }

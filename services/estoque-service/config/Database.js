@@ -4,7 +4,18 @@ class Database {
   static #instancia = null;
 
   constructor(connectionString) {
-    this.pool = new Pool({ connectionString, max: 10 });
+    if (!connectionString) throw new Error('Defina DATABASE_URL para conectar ao banco');
+    this.pool = new Pool({
+      connectionString,
+      max: 10,
+      connectionTimeoutMillis: 5000,
+      idleTimeoutMillis: 30000,
+      query_timeout: 20000,
+      options: '-c statement_timeout=15000 -c idle_in_transaction_session_timeout=30000',
+    });
+    this.pool.on('error', (erro) => {
+      console.error('[database] falha em uma conexao ociosa:', erro.message);
+    });
   }
 
   static get() {
@@ -26,7 +37,11 @@ class Database {
       await client.query('COMMIT');
       return resultado;
     } catch (err) {
-      await client.query('ROLLBACK');
+      try {
+        await client.query('ROLLBACK');
+      } catch (erroRollback) {
+        console.error('[database] falha ao reverter transacao:', erroRollback.message);
+      }
       throw err;
     } finally {
       client.release();

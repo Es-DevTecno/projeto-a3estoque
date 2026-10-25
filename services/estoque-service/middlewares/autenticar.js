@@ -3,6 +3,14 @@ const { getAuth } = require('firebase-admin/auth');
 const { papelValido } = require('../utils/papeis');
 
 const auth = getAuth(initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID }));
+const ERROS_TOKEN_INVALIDO = new Set([
+  'auth/argument-error',
+  'auth/id-token-expired',
+  'auth/id-token-revoked',
+  'auth/invalid-id-token',
+  'auth/user-disabled',
+  'auth/user-not-found',
+]);
 
 async function autenticar(req, res, next) {
   const autorizacao = req.get('authorization') || '';
@@ -16,8 +24,11 @@ async function autenticar(req, res, next) {
     }
     req.usuario = { id: dados.uid, nome: dados.name, papel: dados.papel };
     next();
-  } catch {
-    res.status(401).json({ erro: 'Token invalido ou expirado' });
+  } catch (erro) {
+    if (ERROS_TOKEN_INVALIDO.has(erro.code)) {
+      return res.status(401).json({ erro: 'Token invalido ou expirado' });
+    }
+    next(erro);
   }
 }
 

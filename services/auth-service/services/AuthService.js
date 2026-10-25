@@ -4,7 +4,7 @@ const validar = require('../utils/validacao');
 const PAPEIS = Object.freeze(['admin', 'operador']);
 
 class AuthService {
-  constructor({ firebaseAuth, usuarioRepository, authGateway, cadastroAberto = true }) {
+  constructor({ firebaseAuth, usuarioRepository, authGateway, cadastroAberto = false }) {
     this.firebaseAuth = firebaseAuth;
     this.repo = usuarioRepository;
     this.gateway = authGateway;

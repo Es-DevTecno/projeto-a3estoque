@@ -5,7 +5,6 @@ const { EstoqueBaixoHandler, EstoqueMovimentadoHandler } = require('./handlers/E
 async function main() {
   const db = Database.get();
   await db.aguardarConexao();
-  // espera o estoque-service criar as tabelas
   for (;;) {
     const { rows } = await db.query("SELECT to_regclass('public.outbox') AS t");
     if (rows[0].t) break;

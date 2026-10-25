@@ -8,18 +8,20 @@ class UsuarioRepository {
     this.contador = firestore.collection('sistema').doc('contadores');
   }
 
-  async criarPerfil({ id, nome, email }, cadastroAberto = true) {
+  async criarPerfil({ id, nome, email }, cadastroAberto = false) {
     return this.db.runTransaction(async (t) => {
       const snap = await t.get(this.contador);
-      const total = snap.exists ? snap.data().usuarios || 0 : 0;
+      const usuarios = await t.get(this.colecao.limit(1));
+      const temUsuarios = !usuarios.empty;
+      const total = Math.max(snap.exists ? snap.data().usuarios || 0 : 0, temUsuarios ? 1 : 0);
       const referencia = this.colecao.doc(id);
       const perfilExistente = await t.get(referencia);
       if (perfilExistente.exists) throw new ConflitoError('Usuario ja cadastrado');
-      if (!cadastroAberto && total > 0) {
+      if (!cadastroAberto && temUsuarios) {
         throw new ProibidoError('Cadastro fechado. Peca para um administrador liberar.');
       }
 
-      const usuario = new Usuario({ id, nome, email, papel: total === 0 ? 'admin' : 'operador' });
+      const usuario = new Usuario({ id, nome, email, papel: temUsuarios ? 'operador' : 'admin' });
       t.set(this.contador, { usuarios: total + 1 }, { merge: true });
       t.set(referencia, usuario.paraFirestore());
       return usuario;
@@ -40,8 +42,8 @@ class UsuarioRepository {
   }
 
   async total() {
-    const snap = await this.contador.get();
-    return snap.exists ? snap.data().usuarios || 0 : 0;
+    const resultado = await this.colecao.count().get();
+    return resultado.data().count;
   }
 
   async buscarPorId(id) {

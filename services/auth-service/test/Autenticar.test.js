@@ -57,3 +57,38 @@ test('nega token Firebase sem papel de usuário atribuído pelo sistema', async 
 
   assert.equal(status, 401);
 });
+
+test('retorna 401 para erros conhecidos de token Firebase inválido', async () => {
+  const autenticar = criarAutenticador({
+    verifyIdToken: async () => {
+      const erro = new Error('invalid token');
+      erro.code = 'auth/invalid-id-token';
+      throw erro;
+    },
+  });
+  let status;
+
+  await autenticar(
+    { get: () => 'Bearer token' },
+    { status: (valor) => ({ json: () => { status = valor; } }) },
+    () => assert.fail('Token inválido não deve ser encaminhado como erro interno')
+  );
+
+  assert.equal(status, 401);
+});
+
+test('encaminha falhas inesperadas do Firebase para o middleware de erro', async () => {
+  const falhaFirebase = new Error('Firebase indisponível');
+  const autenticar = criarAutenticador({
+    verifyIdToken: async () => { throw falhaFirebase; },
+  });
+  let erroEncaminhado;
+
+  await autenticar(
+    { get: () => 'Bearer token' },
+    { status: () => ({ json: () => assert.fail('Falha do Firebase não deve ser mascarada como 401') }) },
+    (erro) => { erroEncaminhado = erro; }
+  );
+
+  assert.equal(erroEncaminhado, falhaFirebase);
+});

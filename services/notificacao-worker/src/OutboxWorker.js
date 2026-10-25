@@ -1,12 +1,7 @@
-/**
- * Consumidor da "fila" no banco.
- * FOR UPDATE SKIP LOCKED: varios workers podem rodar ao mesmo tempo
- * sem pegar o mesmo evento (cada um pula as linhas que outro ja travou).
- */
 class OutboxWorker {
   constructor(db, handlers, { lote = 10, intervaloMs = 1000, maxTentativas = 5 } = {}) {
     this.db = db;
-    this.handlers = handlers; // { EstoqueBaixo: handler, ... }
+    this.handlers = handlers;
     this.lote = lote;
     this.intervaloMs = intervaloMs;
     this.maxTentativas = maxTentativas;
