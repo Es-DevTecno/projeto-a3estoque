@@ -1,0 +1,31 @@
+# Roda os testes unitários dos 5 serviços a cada push e pull request.
+# Não precisa de Firebase: os testes usam mocks (Mockito).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        servico: [gateway, auth-service, estoque-service, pedido-service, notificacao-worker]
+    defaults:
+      run:
+        working-directory: ${{ matrix.servico }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: ${{ matrix.servico }}/pom.xml
+
+      - name: Testes de ${{ matrix.servico }}
+        run: mvn -B test

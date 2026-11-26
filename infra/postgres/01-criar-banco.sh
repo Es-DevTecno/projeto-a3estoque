@@ -1,9 +1,0 @@
-#!/bin/sh
-set -e
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres -v senha="$ESTOQUE_DB_SENHA" <<'SQL'
-CREATE ROLE estoque_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'senha';
-CREATE DATABASE estoque_db OWNER estoque_app;
-REVOKE ALL ON DATABASE estoque_db FROM PUBLIC;
-REVOKE ALL ON DATABASE postgres  FROM PUBLIC;
-REVOKE ALL ON DATABASE template1 FROM PUBLIC;
-SQL

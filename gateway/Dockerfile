@@ -1,8 +1,14 @@
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+# 1ª etapa: compila o projeto com Maven
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /app
+COPY . .
+RUN ./mvnw -q -B package -DskipTests
 
-COPY gateway/nginx.conf      /etc/nginx/conf.d/default.conf
-COPY gateway/seguranca.conf  /etc/nginx/snippets/seguranca.conf
-COPY gateway/cors.conf       /etc/nginx/snippets/cors.conf
-COPY gateway/proxy.conf      /etc/nginx/snippets/proxy.conf
-COPY frontend/               /usr/share/nginx/html/
-EXPOSE 8080
+# 2ª etapa: imagem final só com o Java e o .jar (menor e mais segura)
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+# não roda como root
+RUN useradd -r -u 1001 app
+USER app
+COPY --from=build /app/target/*.jar app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]

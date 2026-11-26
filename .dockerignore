@@ -1,8 +1,0 @@
-.git
-.env
-.env.*
-firebase
-**/node_modules
-postman
-testes
-*.md
