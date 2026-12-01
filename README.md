@@ -97,6 +97,15 @@ Sobem 2 estoques, 2 pedidos e 2 workers. Nos logs dá para ver o gateway alterna
 
 O GitHub Actions (`.github/workflows/ci.yml`) roda esses testes nos 5 serviços a cada push e pull request.
 
+**Dashboard (`frontend/dashboard.html`):** painel de estoque que lê `GET /produtos` do gateway (porta 8080, troque `API_URL` no topo do script se precisar) e atualiza sozinho a cada 15 s. Cadastrar produto pede login de ADMIN; o token fica só na memória da página. Com `dashboard.html?demo=1` ele usa dados fictícios e não chama a API (plano B para a apresentação).
+O teste roda em um Chrome de verdade, sem Firebase, usando um gateway de mentirinha (`testes/mock_gateway.py`):
+```bash
+pip install playwright && python3 -m playwright install chromium   # uma vez
+python3 testes/teste-dashboard.py                                    # 47 verificações
+python3 testes/mock_gateway.py                                       # (opcional) sobe o gateway de mentirinha na 8080 para ensaiar o dashboard
+```
+O CI também roda esse teste (job `dashboard`).
+
 **Teste de ponta a ponta:** `testes/teste-completo.sh` testa tudo pelo gateway (34 verificações): cadastro e login, ataques (token falso, header forjado, rota interna, `../`), concorrência (2 clientes na última unidade e 20 pedidos para 5 unidades: exatamente 5 confirmados), IDOR, cancelamento com devolução pelo worker e LGPD.
 
 Para rodar sem a nuvem, use o Firebase Emulator (`testes/subir-emulador.sh`), suba os serviços com `FIRESTORE_EMULATOR_HOST=127.0.0.1:8089` e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, e rode `LIMPAR_EMULADOR=sim bash testes/teste-completo.sh`. Precisa de `curl` e `jq`.
