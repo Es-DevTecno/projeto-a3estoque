@@ -15,7 +15,7 @@ Tecnologias: Java 21, Spring Boot 4.1.2, Spring Cloud Gateway, Firebase Admin SD
 ## Começo rápido (Docker)
 
 1. Crie os 3 projetos no Firebase (`a3-auth`, `a3-estoque`, `a3-pedidos`), ligue **E-mail/senha** no `a3-auth`, crie o Firestore nos 3 (veja o Passo 1) e baixe a chave de serviço de cada um (Configurações do projeto > Contas de serviço > Gerar nova chave privada). Pode deixar na pasta Downloads.
-2. Na raiz do projeto: `python configurar.py` (no Windows, se não achar o Python: `py configurar.py`). Ele acha as chaves, descobre o id real de cada projeto, gera o `TOKEN_INTERNO`, cria o `.env` e pergunta só a chave Web do Firebase e o seu e-mail de ADMIN. No fim, sobe tudo com `docker compose up --build`.
+2. Na raiz do projeto: `java Configurar.java` (precisa só do JDK 21, o mesmo do IntelliJ; não compila nada). Ele acha as chaves, descobre o id real de cada projeto, gera o `TOKEN_INTERNO`, cria o `.env` e pergunta só a chave Web do Firebase e o seu e-mail de ADMIN. No fim, sobe tudo com `docker compose up --build`.
 3. Abra http://localhost:5500, crie a conta com o e-mail de ADMIN e entre.
 4. Em **Estoque**, clique em **Cadastrar produtos de exemplo** (ou **+ Novo produto**). Eles são gravados no Firestore pela API. Pelo terminal: `EMAIL=seu-email SENHA=sua-senha bash testes/popular-produtos.sh`.
 
@@ -106,7 +106,7 @@ Sobem 2 estoques, 2 pedidos e 2 workers. Nos logs dá para ver o gateway alterna
 O GitHub Actions (`.github/workflows/ci.yml`) roda esses testes nos 5 serviços a cada push e pull request.
 
 **Dashboard (`frontend/dashboard.html`):** painel de estoque que lê `GET /produtos` do gateway (porta 8080, troque `API_URL` no topo do script se precisar) e atualiza sozinho a cada 15 s. Cadastrar produto pede login de ADMIN; o token fica só na memória da página. Com `dashboard.html?demo=1` ele usa dados fictícios e não chama a API (plano B para a apresentação).
-O teste roda em um Chrome de verdade, sem Firebase, usando um gateway de mentirinha (`testes/mock_gateway.py`):
+A API e o produto são todos em Java; o Python aparece só como ferramenta de teste (o navegador automático Playwright e o gateway de mentirinha), nunca para rodar o sistema. O teste roda em um Chrome de verdade, sem Firebase, usando um gateway de mentirinha (`testes/mock_gateway.py`):
 ```bash
 pip install playwright && python3 -m playwright install chromium   # uma vez
 python3 testes/teste-dashboard.py                                    # 47 verificações
@@ -118,14 +118,14 @@ python3 testes/mock_gateway.py                                       # (opcional
 docker compose up --build
 
 # Opção 2: só o front, em qualquer servidor estático (o gateway já libera a porta 5500 no CORS)
-cd frontend && python3 -m http.server 5500
+cd frontend && jwebserver -p 5500    # jwebserver já vem no JDK 18+; abra http://localhost:5500
 ```
 Teste do front, no mesmo esquema (Chrome de verdade + gateway de mentirinha, sem Firebase):
 ```bash
 python3 testes/teste-front-mock.py                                   # 98 verificações
 ```
 Cobre vitrine e busca, produtos de exemplo (inclusive falha no meio do cadastro), carrinho (limite pelo estoque, F5 mantém), login obrigatório para finalizar, erros 409/422/503, compra e cancelamento com estorno, proteção de telas por perfil, cadastro, LGPD, CRUD do ADMIN, renovação de token, sessão expirada, XSS, falha da API, celular (390 px) e gateway desligado.
-O `configurar.py` também tem teste (`python3 testes/teste-configurar.py`, 15 verificações, com chaves falsas). O CI roda os três (job `dashboard`).
+O `Configurar.java` também tem teste, em Java (`java testes/TesteConfigurar.java`, 15 verificações, com chaves falsas). O CI roda os três.
 
 **Teste de ponta a ponta:** `testes/teste-completo.sh` testa tudo pelo gateway (34 verificações): cadastro e login, ataques (token falso, header forjado, rota interna, `../`), concorrência (2 clientes na última unidade e 20 pedidos para 5 unidades: exatamente 5 confirmados), IDOR, cancelamento com devolução pelo worker e LGPD.
 
