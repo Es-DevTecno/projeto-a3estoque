@@ -117,7 +117,7 @@ Feito com **Spring Cloud Gateway** (versão WebFlux, reativa: em vez de uma thre
 - `discovery.client.simple.instances`: lista as cópias de cada serviço (é um "service discovery" fixo). O `estoque-service` tem duas URLs, o `pedido-service` também.
 - `routes`: cada rota diz "se o caminho for `/produtos/**`, mande para `lb://estoque-service`". O `lb://` significa "use o balanceador de carga", que escolhe uma das cópias em rodízio.
 - `default-filters`: `SecureHeaders` adiciona cabeçalhos de segurança em toda resposta (HSTS, `X-Frame-Options`, `X-Content-Type-Options`...). `RemoveResponseHeader=Server` esconde qual servidor está rodando.
-- `globalcors`: libera o navegador do front (`http://localhost:9000`) a chamar a API. Outros sites são bloqueados pelo navegador.
+- `globalcors`: libera o navegador do front (`http://localhost:5500`, que pode ser trocado pela variável `CORS_ORIGENS`) a chamar a API. Outros sites são bloqueados pelo navegador.
 
 ### `GatewayApplication.java`
 Só o `main`.
