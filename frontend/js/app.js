@@ -1,311 +1,155 @@
-const { createApp, ref, reactive, computed, onMounted } = Vue;
+// Ponto de entrada: menu, rotas (pelo # da URL) e proteção das telas.
+import { ApiClient } from './ApiClient.js';
+import { estado } from './estado.js';
+import { h } from './util.js';
+import { avisar } from './componentes.js';
+import * as telas from './telas.js';
+
 const api = new ApiClient();
+const raiz = document.getElementById('conteudo');
+const menu = document.getElementById('menu');
 
-const app = createApp({
-  setup() {
-    const logado = ref(api.logado);
-    const usuario = ref(api.usuario || {});
-    const aba = ref('entrar');
-    const verSenha = ref(false);
-    const carregando = ref(false);
-    const form = reactive({ nome: '', email: '', senha: '' });
+const rotas = {
+  '/': { tela: telas.vitrine, titulo: 'Produtos' },
+  '/entrar': { tela: telas.entrar, titulo: 'Entrar', soVisitante: true },
+  '/cadastro': { tela: telas.cadastro, titulo: 'Criar conta', soVisitante: true },
+  '/carrinho': { tela: telas.carrinho, titulo: 'Carrinho' },
+  '/pedidos': { tela: telas.pedidos, titulo: 'Meus pedidos', login: true },
+  '/meus-dados': { tela: telas.meusDados, titulo: 'Meus dados', login: true },
+  '/admin/estoque': { tela: telas.adminEstoque, titulo: 'Estoque', admin: true },
+  '/admin/pedidos': { tela: telas.adminPedidos, titulo: 'Todos os pedidos', admin: true },
+};
 
-    const menu = ref(false);
-    const pagina = ref('painel');
-    const busca = ref('');
-    const buscaMovimentacoes = ref('');
-    const buscaUsuarios = ref('');
-    const filtroEstoque = ref('todos');
-    const diaSelecionado = ref('');
-    const produtos = ref([]);
-    const movimentacoes = ref([]);
-    const notificacoes = ref([]);
-    const instancia = ref('-');
-    const usuarios = ref([]);
-    const carregandoDados = ref(false);
-    const erroDados = ref('');
-    const atualizadoEm = ref(null);
+const caminhoAtual = () => (location.hash.replace(/^#/, '').split('?')[0] || '/');
 
-    const dialogProduto = ref(false);
-    const novo = reactive({ nome: '', sku: '', quantidade: 0, estoqueMinimo: 5 });
-    const dialogMov = reactive({ aberto: false, produto: null, tipo: 'ENTRADA', quantidade: 1 });
+function irPara(destino) {
+  if (location.hash === destino || (destino === '#/' && !location.hash)) navegar();
+  else location.hash = destino;
+}
 
-    const navegacao = [
-      { id: 'painel', nome: 'Painel', icone: 'space_dashboard' },
-      { id: 'produtos', nome: 'Produtos', icone: 'inventory_2' },
-      { id: 'movimentacoes', nome: 'Movimentações', icone: 'swap_horiz' },
-      { id: 'alertas', nome: 'Alertas', icone: 'notifications_none' },
-      { id: 'usuarios', nome: 'Usuários', icone: 'group', soAdmin: true },
-    ];
-    const titulos = { painel: 'Painel', produtos: 'Produtos', movimentacoes: 'Movimentações', alertas: 'Alertas', usuarios: 'Usuários' };
-    const filtrosEstoque = [
-      { label: 'Todos', value: 'todos' },
-      { label: 'Estoque baixo', value: 'baixo' },
-      { label: 'Disponíveis', value: 'disponiveis' },
-    ];
-    function chaveData(data) {
-      const ano = data.getFullYear();
-      const mes = String(data.getMonth() + 1).padStart(2, '0');
-      const dia = String(data.getDate()).padStart(2, '0');
-      return `${ano}-${mes}-${dia}`;
+// ---------- menu ----------
+function atualizarMenu() {
+  const caminho = caminhoAtual();
+  const link = (destino, texto, ...extra) =>
+    h('a', { href: destino, 'aria-current': caminho === destino.slice(1) ? 'page' : false }, texto, extra);
+
+  const unidades = estado.unidades();
+  const itens = [
+    link('#/', 'Loja'),
+    link('#/carrinho', 'Carrinho', unidades ? h('span', { class: 'contador', id: 'contador-carrinho' }, String(unidades)) : null),
+  ];
+  if (estado.usuario) itens.push(link('#/pedidos', 'Meus pedidos'), link('#/meus-dados', 'Meus dados'));
+  if (estado.usuario?.papel === 'ADMIN') {
+    itens.push(link('#/admin/estoque', 'Estoque'), link('#/admin/pedidos', 'Todos os pedidos'));
+  }
+
+  const conta = estado.usuario
+    ? [
+      h('span', { class: 'usuario', id: 'usuario-logado' },
+        estado.usuario.nome, estado.usuario.papel === 'ADMIN' ? h('span', { class: 'emblema admin' }, 'ADMIN') : null),
+      h('button', { type: 'button', class: 'link-botao', onclick: sair }, 'Sair'),
+    ]
+    : [link('#/entrar', 'Entrar'), link('#/cadastro', 'Criar conta')];
+
+  menu.replaceChildren(h('div', { class: 'menu-links' }, itens), h('div', { class: 'menu-conta' }, conta));
+}
+
+async function sair() {
+  await api.sair();                  // desloga a conta em todos os aparelhos
+  estado.usuario = null;
+  estado.limpar();
+  estado.voltarPara = null;
+  irPara('#/entrar');
+  atualizarMenu();
+  avisar('Você saiu da conta.', 'info');
+}
+
+// ---------- telas ----------
+const mensagemTela = (titulo, texto, ...extra) =>
+  h('section', { class: 'caixa estreita' }, h('h1', {}, titulo), h('p', {}, texto), extra);
+
+function telaErro(e) {
+  return h('section', { class: 'caixa estreita' },
+    h('h1', {}, 'Não deu para carregar'),
+    h('p', { class: 'erro-form', role: 'alert' }, e.message || 'Erro inesperado.'),
+    h('button', { type: 'button', class: 'btn', onclick: () => navegar({ foco: false }) }, 'Tentar de novo'));
+}
+
+// Marca no <body> qual rota terminou de desenhar (útil para os testes automáticos esperarem a tela certa).
+const pronto = (caminho) => { document.body.dataset.rota = caminho; };
+
+let versao = 0;
+async function navegar({ foco = true } = {}) {
+  const minha = ++versao;
+  const caminho = caminhoAtual();
+  const rota = rotas[caminho];
+  delete document.body.dataset.rota;
+  atualizarMenu();
+
+  if (!rota) {
+    raiz.replaceChildren(mensagemTela('Página não encontrada', 'Esse endereço não existe.', h('a', { class: 'btn', href: '#/' }, 'Voltar para a loja')));
+    pronto(caminho);
+    return;
+  }
+  if ((rota.login || rota.admin) && !estado.usuario) {
+    estado.voltarPara = `#${caminho}`;
+    avisar('Entre na sua conta para continuar.', 'info');
+    irPara('#/entrar');
+    return;
+  }
+  if (rota.soVisitante && estado.usuario) {
+    irPara('#/');
+    return;
+  }
+  if (rota.admin && estado.usuario.papel !== 'ADMIN') {
+    raiz.replaceChildren(mensagemTela('Acesso restrito', 'Esta área é só para administradores.', h('a', { class: 'btn', href: '#/' }, 'Voltar para a loja')));
+    pronto(caminho);
+    return;
+  }
+
+  raiz.setAttribute('aria-busy', 'true');
+  raiz.replaceChildren(h('p', { class: 'carregando' }, 'Carregando…'));
+  try {
+    const conteudo = await rota.tela(ctx);
+    if (minha !== versao) return;            // o usuário já foi para outra tela
+    raiz.replaceChildren(conteudo);
+  } catch (e) {
+    if (minha !== versao || e.status === 401) return;   // 401: a sessão acabou e o aviso já foi dado
+    raiz.replaceChildren(telaErro(e));
+  } finally {
+    if (minha === versao) {
+      raiz.removeAttribute('aria-busy');
+      document.title = `${rota.titulo} | A3 Estoque`;
+      if (foco) raiz.focus({ preventScroll: true });
+      pronto(caminho);
     }
+  }
+}
 
-    const colunasProdutos = [
-      { name: 'nome', label: 'Produto', field: 'nome', align: 'left', sortable: true },
-      { name: 'sku', label: 'SKU', field: 'sku', align: 'left', sortable: true },
-      { name: 'quantidade', label: 'Quantidade', field: 'quantidade', align: 'right', sortable: true },
-      { name: 'estoqueMinimo', label: 'Mínimo', field: 'estoqueMinimo', align: 'right' },
-      { name: 'status', label: 'Situação', field: 'quantidade', align: 'left' },
-      { name: 'acoes', label: 'Ações', field: 'id', align: 'center' },
-    ];
-    const colunasMov = [
-      { name: 'criadoEm', label: 'Data', field: 'criadoEm', align: 'left', format: v => formatarData(v), sortable: true },
-      { name: 'produto', label: 'Produto', field: 'produto', align: 'left', sortable: true },
-      { name: 'sku', label: 'SKU', field: 'sku', align: 'left' },
-      { name: 'tipo', label: 'Tipo', field: 'tipo', align: 'left' },
-      { name: 'quantidade', label: 'Quantidade', field: 'quantidade', align: 'right' },
-      { name: 'usuarioNome', label: 'Responsável', field: 'usuarioNome', align: 'left' },
-    ];
-    const colunasUsuarios = [
-      { name: 'nome', label: 'Nome', field: 'nome', align: 'left', sortable: true },
-      { name: 'email', label: 'E-mail', field: 'email', align: 'left', sortable: true },
-      { name: 'criadoEm', label: 'Cadastro', field: 'criadoEm', align: 'left', format: v => formatarData(v) },
-      { name: 'papel', label: 'Perfil', field: 'papel', align: 'left' },
-    ];
+const ctx = {
+  api,
+  estado,
+  irPara,
+  recarregar: () => navegar({ foco: false }),
+  sessaoMudou: atualizarMenu,
+};
 
-    const ehAdmin = computed(() => usuario.value.papel === 'admin');
-    const menuVisivel = computed(() => navegacao.filter(i => !i.soAdmin || ehAdmin.value));
-    const primeiroNome = computed(() => (usuario.value.nome || '').split(' ')[0]);
-    const iniciais = computed(() => (usuario.value.nome || '?').split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase());
-    const abaixoMinimo = computed(() => produtos.value.filter(p => p.quantidade <= p.estoqueMinimo));
-    const produtosFiltrados = computed(() => {
-      if (filtroEstoque.value === 'baixo') return produtos.value.filter(p => p.quantidade <= p.estoqueMinimo);
-      if (filtroEstoque.value === 'disponiveis') return produtos.value.filter(p => p.quantidade > p.estoqueMinimo);
-      return produtos.value;
-    });
-    const movimentacoesFiltradas = computed(() => {
-      const termo = buscaMovimentacoes.value.trim().toLocaleLowerCase('pt-BR');
-      return movimentacoes.value.filter(m => {
-        if (diaSelecionado.value) {
-          const dataMovimento = new Date(m.criadoEm);
-          if (Number.isNaN(dataMovimento.getTime()) || chaveData(dataMovimento) !== diaSelecionado.value) return false;
-        }
-        if (!termo) return true;
-        return [m.produto, m.sku, m.usuarioNome, m.tipo].some(valor =>
-          String(valor || '').toLocaleLowerCase('pt-BR').includes(termo)
-        );
-      });
-    });
-    const usuariosFiltrados = computed(() => {
-      const termo = buscaUsuarios.value.trim().toLocaleLowerCase('pt-BR');
-      if (!termo) return usuarios.value;
-      return usuarios.value.filter(u =>
-        [u.nome, u.email, u.papel].some(valor =>
-          String(valor || '').toLocaleLowerCase('pt-BR').includes(termo)
-        )
-      );
-    });
-    const serieMovimentacoes = computed(() => {
-      const hoje = new Date();
-      const inicioHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-      const dias = Array.from({ length: 7 }, (_, indice) => {
-        const data = new Date(inicioHoje);
-        data.setDate(inicioHoje.getDate() - (6 - indice));
-        const registros = movimentacoes.value.filter((movimento) => {
-          const dataMovimento = new Date(movimento.criadoEm);
-          return !Number.isNaN(dataMovimento.getTime())
-            && dataMovimento.getFullYear() === data.getFullYear()
-            && dataMovimento.getMonth() === data.getMonth()
-            && dataMovimento.getDate() === data.getDate();
-        });
-        return {
-          chave: chaveData(data),
-          dia: new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(data).replace('.', ''),
-          entradas: registros.filter(m => m.tipo === 'ENTRADA').length,
-          saidas: registros.filter(m => m.tipo === 'SAIDA').length,
-        };
-      });
-      const maior = Math.max(1, ...dias.flatMap(dia => [dia.entradas, dia.saidas]));
-      return dias.map(dia => ({
-        ...dia,
-        alturaEntradas: `${Math.max(4, (dia.entradas / maior) * 100)}%`,
-        alturaSaidas: `${Math.max(4, (dia.saidas / maior) * 100)}%`,
-      }));
-    });
-    const ultimaAtualizacao = computed(() => atualizadoEm.value
-      ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(atualizadoEm.value)
-      : null
-    );
-    const dataAtual = computed(() => new Intl.DateTimeFormat('pt-BR', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    }).format(new Date()));
-    const diaSelecionadoLabel = computed(() => diaSelecionado.value
-      ? new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${diaSelecionado.value}T12:00:00`))
-      : ''
-    );
-    const kpis = computed(() => {
-      return [
-        { titulo: 'Produtos cadastrados', valor: produtos.value.length, icone: 'inventory_2', cor: 'k-azul', acao: 'produtos' },
-        { titulo: 'Unidades em estoque', valor: produtos.value.reduce((s, p) => s + p.quantidade, 0).toLocaleString('pt-BR'), icone: 'widgets', cor: 'k-verde', acao: 'produtos' },
-        { titulo: 'Abaixo do mínimo', valor: abaixoMinimo.value.length, icone: 'warning_amber', cor: 'k-laranja', acao: 'baixo' },
-        { titulo: 'Movimentações hoje', valor: movimentacoes.value.filter(m => {
-          const dataMovimento = new Date(m.criadoEm);
-          return !Number.isNaN(dataMovimento.getTime()) && chaveData(dataMovimento) === chaveData(new Date());
-        }).length, icone: 'swap_horiz', cor: 'k-roxo', acao: 'hoje' },
-      ];
-    });
+// Sessão que acaba de vez (refresh recusado): volta para o login.
+api.aoExpirar = () => {
+  const caminho = caminhoAtual();
+  const rota = rotas[caminho];
+  estado.usuario = null;
+  atualizarMenu();
+  avisar('Sua sessão expirou. Entre novamente.', 'erro');
+  if (rota && (rota.login || rota.admin)) {
+    estado.voltarPara = `#${caminho}`;
+    irPara('#/entrar');
+  }
+};
 
-    function avisar(mensagem, tipo = 'positive') {
-      Quasar.Notify.create({ message: mensagem, type: tipo, position: 'top-right', timeout: 2500 });
-    }
-    function formatarData(v) {
-      return v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
-    }
-
-    async function entrar() {
-      carregando.value = true;
-      try {
-        api.salvarSessao(await api.login(form.email, form.senha));
-        usuario.value = api.usuario;
-        logado.value = true;
-        form.senha = '';
-        carregarTudo();
-      } catch (e) { avisar(e.message, 'negative'); }
-      finally { carregando.value = false; }
-    }
-
-    async function registrar() {
-      carregando.value = true;
-      try {
-        await api.registrar({ nome: form.nome, email: form.email, senha: form.senha });
-        avisar('Conta criada! Agora é só entrar.');
-        aba.value = 'entrar';
-      } catch (e) { avisar(e.message, 'negative'); }
-      finally { carregando.value = false; }
-    }
-
-    function sair() {
-      api.sair();
-      logado.value = false;
-      usuario.value = {};
-    }
-
-    async function carregarTudo() {
-      if (carregandoDados.value) return;
-      carregandoDados.value = true;
-      erroDados.value = '';
-      try {
-        const perfil = await api.meuPerfil();
-        usuario.value = perfil;
-        localStorage.setItem('usuario', JSON.stringify(perfil));
-        const [p, m, n, listaUsuarios] = await Promise.all([
-          api.listarProdutos(),
-          api.listarMovimentacoes(),
-          api.listarNotificacoes(),
-          perfil.papel === 'admin' ? api.listarUsuarios() : Promise.resolve([]),
-        ]);
-        produtos.value = p; movimentacoes.value = m; notificacoes.value = n;
-        instancia.value = api.ultimaInstancia || '-';
-        usuarios.value = listaUsuarios;
-        atualizadoEm.value = new Date();
-      } catch (e) {
-        erroDados.value = e.message;
-        if (!api.logado) sair();
-      } finally {
-        carregandoDados.value = false;
-      }
-    }
-
-    function irPara(id) {
-      pagina.value = id;
-      menu.value = false;
-    }
-
-    function ativarKpi(kpi) {
-      if (kpi.acao === 'baixo') {
-        filtroEstoque.value = 'baixo';
-        irPara('produtos');
-      } else if (kpi.acao === 'hoje') {
-        diaSelecionado.value = chaveData(new Date());
-        irPara('movimentacoes');
-      } else {
-        filtroEstoque.value = 'todos';
-        irPara('produtos');
-      }
-    }
-
-    function abrirDiaMovimentacoes(chave) {
-      diaSelecionado.value = chave;
-      irPara('movimentacoes');
-    }
-
-    function limparFiltroDia() {
-      diaSelecionado.value = '';
-    }
-
-    function abrirMovimento(produto, tipo) {
-      Object.assign(dialogMov, { aberto: true, produto, tipo, quantidade: 1 });
-    }
-
-    async function confirmarMovimento() {
-      carregando.value = true;
-      try {
-        await api.movimentar(dialogMov.produto.id, dialogMov.tipo, Number(dialogMov.quantidade));
-        avisar(dialogMov.tipo === 'ENTRADA' ? 'Entrada registrada' : 'Saída registrada');
-        dialogMov.aberto = false;
-        await carregarTudo();
-        setTimeout(carregarTudo, 1500);
-      } catch (e) { avisar(e.message, 'negative'); }
-      finally { carregando.value = false; }
-    }
-
-    async function criarProduto() {
-      carregando.value = true;
-      try {
-        await api.criarProduto({ ...novo, quantidade: Number(novo.quantidade || 0), estoqueMinimo: Number(novo.estoqueMinimo || 0) });
-        avisar('Produto cadastrado');
-        dialogProduto.value = false;
-        Object.assign(novo, { nome: '', sku: '', quantidade: 0, estoqueMinimo: 5 });
-        carregarTudo();
-      } catch (e) { avisar(e.message, 'negative'); }
-      finally { carregando.value = false; }
-    }
-
-    async function mudarPapel(u, papel) {
-      try {
-        await api.alterarPapel(u.id, papel);
-        u.papel = papel;
-        avisar(`Perfil de ${u.nome} atualizado.`);
-      } catch (e) { avisar(e.message, 'negative'); }
-    }
-
-    onMounted(() => { if (logado.value) carregarTudo(); });
-
-    return {
-      logado, usuario, aba, verSenha, carregando, form, menu, pagina, busca, buscaMovimentacoes, buscaUsuarios, filtroEstoque, diaSelecionado,
-      produtos, movimentacoes, notificacoes, instancia, usuarios, colunasUsuarios, menuVisivel, mudarPapel, dialogProduto, novo, dialogMov,
-      navegacao, titulos, colunasProdutos, colunasMov, filtrosEstoque,
-      ehAdmin, primeiroNome, iniciais, abaixoMinimo, kpis, produtosFiltrados, movimentacoesFiltradas, usuariosFiltrados,
-      serieMovimentacoes, carregandoDados, erroDados, ultimaAtualizacao, dataAtual, diaSelecionadoLabel,
-      formatarData, entrar, registrar, sair, carregarTudo, irPara, ativarKpi, abrirDiaMovimentacoes, limparFiltroDia, abrirMovimento, confirmarMovimento, criarProduto,
-    };
-  },
-});
-
-app.use(Quasar, {
-  plugins: { Notify: Quasar.Notify },
-  config: {
-    brand: {
-      primary: '#0B2545',
-      secondary: '#EC6A00',
-      positive: '#12805C',
-      negative: '#C62828',
-      warning: '#F2A900',
-      dark: '#1B2430',
-    },
-  },
-});
-Quasar.Lang.set(Quasar.Lang.ptBR);
-app.mount('#q-app');
+async function iniciar() {
+  estado.usuario = await api.restaurarSessao();     // F5 não derruba a sessão
+  window.addEventListener('hashchange', () => navegar());
+  navegar();
+}
+iniciar();

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A3 Estoque | Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fa;
+      color: #173454;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+
+    /* topo */
+    header {
+      background: #173454;
+      color: white;
+      padding: 24px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 24px; }
+    .topo-direita { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .selo {
+      background: #15803d;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+    .selo.demo { background: #ff7900; }
+    .selo.erro { background: #b91c1c; }
+    .sessao { font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    .link-botao {
+      background: none; border: none; padding: 0;
+      color: white; text-decoration: underline; font-size: 14px; cursor: pointer;
+    }
+
+    main { max-width: 1200px; margin: 35px auto; padding: 0 20px; }
+    h2 { margin-bottom: 6px; }
+    .subtitulo { color: #64748b; }
+
+    /* avisos */
+    .aviso {
+      background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+      border-radius: 10px; padding: 12px 16px; margin: 16px 0;
+    }
+    .aviso.ok { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+
+    /* indicadores */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin: 30px 0;
+    }
+    .card, .tabela {
+      background: white;
+      border-radius: 14px;
+      padding: 25px;
+      box-shadow: 0 4px 18px #17345412;
+    }
+    .card p { color: #64748b; }
+    .card strong { font-size: 36px; color: #173454; }
+
+    /* botões */
+    .barra { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .btn-cadastrar {
+      background: #ff7900;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 20px;
+      margin: 15px 0;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-cadastrar:hover { background: #e66d00; }
+    .btn-secundario {
+      background: white; color: #173454; border: 1px solid #d6dee8;
+      border-radius: 10px; padding: 13px 20px; font-size: 15px;
+      font-weight: bold; cursor: pointer;
+    }
+    .btn-secundario:hover { background: #f8fafc; }
+    button:disabled { opacity: .6; cursor: wait; }
+
+    /* filtros */
+    .filtros { display: flex; gap: 15px; margin-top: 5px; flex-wrap: wrap; }
+    .filtros input, .filtros select {
+      padding: 14px;
+      border: 1px solid #d6dee8;
+      border-radius: 10px;
+      font-size: 15px;
+      background: white;
+      color: #173454;
+      outline: none;
+    }
+    .filtros input { flex: 1; min-width: 200px; }
+    .filtros input:focus, .filtros select:focus {
+      border-color: #ff7900;
+      box-shadow: 0 0 0 3px #ff790020;
+    }
+
+    /* tabela */
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { padding: 15px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f8fafc; }
+    td.num, th.num { text-align: right; }
+    .alerta { color: #dc2626; font-weight: bold; }
+    .normal { color: #15803d; font-weight: bold; }
+    .vazio { color: #64748b; text-align: center; padding: 24px 0 4px; }
+
+    /* janela de cadastro */
+    dialog {
+      border: none; border-radius: 14px; padding: 25px;
+      width: min(440px, 92vw); color: #173454;
+      box-shadow: 0 10px 40px #17345440;
+    }
+    dialog::backdrop { background: #17345480; }
+    dialog h3 { margin: 0 0 4px; }
+    dialog .dica { color: #64748b; font-size: 14px; margin: 0 0 16px; }
+    .campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .campo label { font-weight: bold; font-size: 14px; }
+    .campo input {
+      padding: 12px; border: 1px solid #d6dee8; border-radius: 10px;
+      font-size: 15px; color: #173454;
+    }
+    .campo input:focus { outline: none; border-color: #ff7900; box-shadow: 0 0 0 3px #ff790020; }
+    .linha-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .erro-form { color: #b91c1c; font-size: 14px; margin: 0 0 12px; }
+    .acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .acoes .btn-cadastrar { margin: 0; }
+    .acoes .btn-secundario { padding: 13px 18px; }
+
+    @media (max-width: 700px) {
+      header { padding: 20px; }
+      .cards { grid-template-columns: 1fr; }
+      .linha-dupla { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📦 A3 Estoque</h1>
+    <div class="topo-direita">
+      <span id="sessao" class="sessao" hidden></span>
+      <span id="selo" class="selo">CARREGANDO…</span>
+    </div>
+  </header>
+
+  <main>
+    <h2>Visão geral do estoque</h2>
+    <p class="subtitulo">
+      Acompanhe os principais indicadores do seu inventário.
+      <span id="atualizadoEm"></span>
+    </p>
+
+    <p id="aviso" class="aviso" role="alert" hidden></p>
+    <p id="status" class="aviso ok" role="status" hidden></p>
+    <noscript><p class="aviso">Este painel precisa de JavaScript para funcionar.</p></noscript>
+
+    <section class="cards" aria-label="Indicadores">
+      <div class="card"><p>Produtos cadastrados</p><strong id="indProdutos">–</strong></div>
+      <div class="card"><p>Unidades em estoque</p><strong id="indUnidades">–</strong></div>
+      <div class="card"><p>Produtos com estoque baixo</p><strong id="indBaixo">–</strong></div>
+    </section>
+
+    <section class="tabela">
+      <h2>Produtos em estoque</h2>
+
+      <div class="barra">
+        <button id="btnCadastrar" class="btn-cadastrar" type="button">+ Cadastrar produto</button>
+        <button id="btnAtualizar" class="btn-secundario" type="button">↻ Atualizar</button>
+      </div>
+
+      <div class="filtros">
+        <input type="text" id="pesquisa" placeholder="🔍 Pesquisar produto..." aria-label="Pesquisar produto">
+        <select id="filtroStatus" aria-label="Filtrar por situação do estoque">
+          <option value="todos">Todos os produtos</option>
+          <option value="baixo">Somente estoque baixo</option>
+          <option value="normal">Estoque normal</option>
+        </select>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <caption class="sr-only">Lista de produtos em estoque</caption>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th class="num">Preço</th>
+              <th class="num">Quantidade</th>
+              <th class="num">Estoque mínimo</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="corpo"></tbody>
+        </table>
+      </div>
+      <p id="vazio" class="vazio" hidden></p>
+    </section>
+  </main>
+
+  <!-- Cadastro de produto: pede login de ADMIN antes (o gateway só deixa ADMIN criar produto) -->
+  <dialog id="dlg" aria-labelledby="dlgTitulo">
+    <h3 id="dlgTitulo">Cadastrar produto</h3>
+
+    <form id="formLogin" novalidate>
+      <p class="dica">Só administradores cadastram produtos. Entre com a sua conta de ADMIN.</p>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" required>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" required>
+      </div>
+      <p id="erroLogin" class="erro-form" role="alert" hidden></p>
+      <div class="acoes">
+        <button type="button" class="btn-secundario" data-fechar>Cancelar</button>
+        <button type="submit" id="btnEntrar" class="btn-cadastrar">Entrar</button>
+      </div>
+    </form>
+
+    <form id="formProduto" novalidate hidden>
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input id="nome" type="text" maxlength="120" required>
+      </div>
+      <div class="campo">
+        <label for="preco">Preço (R$)</label>
+        <input id="preco" type="number" min="0" max="1000000" step="0.01" required>
+      </div>
+      <div class="linha-dupla">
+        <div class="campo">
+          <label for="quantidade">Quantidade inicial</label>
+          <input id="quantidade" type="number" min="0" max="1000000" step="1" value="0">
+        </div>
+        <div class="campo">
+          <label for="minimo">Estoque mínimo</label>
+          <input id="minimo" type="number" min="0" max="1000000" step="1" value="0">
+        </div>
+      </div>
+      <p id="erroProduto" class="erro-form" role="alert" hidden></p>
+      <div class="acoes">
+        <button type="button" class="btn-secundario" data-fechar>Cancelar</button>
+        <button type="submit" id="btnSalvar" class="btn-cadastrar">Cadastrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // Endereço do gateway Java. Para outro endereço, troque aqui
+    // (os testes trocam por window.A3_API_URL).
+    const API_URL = window.A3_API_URL || 'http://localhost:8080';
+    const INTERVALO_MS = 15000;
+
+    // ?demo=1 usa dados fictícios e não chama a API (plano B da apresentação).
+    const modoDemo = new URLSearchParams(location.search).has('demo');
+    const PRODUTOS_DEMO = [
+      { id: 'demo-1', nome: 'Notebook', preco: 3500, quantidade: 35, estoqueMinimo: 10 },
+      { id: 'demo-2', nome: 'Mouse', preco: 80, quantidade: 80, estoqueMinimo: 20 },
+      { id: 'demo-3', nome: 'Teclado', preco: 150, quantidade: 15, estoqueMinimo: 20 },
+      { id: 'demo-4', nome: 'Monitor', preco: 900, quantidade: 55, estoqueMinimo: 60 },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    let produtos = [];
+    let atualizadoEm = null;
+    let token = null;   // idToken do ADMIN: só na memória da página, nunca no localStorage
+    let usuario = null;
+    let temporizadorStatus = null;
+
+    class ErroApi extends Error {
+      constructor(status, mensagem) { super(mensagem); this.status = status; }
+    }
+
+    // Regra igual à do backend (ReservaService): estoque baixo quando saldo <= mínimo.
+    const estoqueBaixo = (p) => p.quantidade <= p.estoqueMinimo;
+
+    async function chamar(caminho, { metodo = 'GET', corpo, auth = false } = {}) {
+      const headers = {};
+      if (corpo) headers['Content-Type'] = 'application/json';
+      if (auth && token) headers.Authorization = 'Bearer ' + token;
+
+      let resp;
+      try {
+        resp = await fetch(API_URL + caminho, {
+          method: metodo,
+          headers,
+          body: corpo ? JSON.stringify(corpo) : undefined,
+          signal: AbortSignal.timeout(10000),
+        });
+      } catch (e) {
+        throw new ErroApi(0, e.name === 'TimeoutError'
+          ? 'O servidor demorou para responder.'
+          : 'Não foi possível conectar ao gateway (' + API_URL + '). Ele está rodando?');
+      }
+      if (resp.status === 204) return null;
+      const dados = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const padrao = resp.status === 429 ? 'Muitas requisições. Espere um minuto e tente de novo.'
+          : resp.status >= 502 ? 'Serviço temporariamente indisponível. Tente de novo em instantes.'
+          : 'Erro ' + resp.status;
+        throw new ErroApi(resp.status, dados.erro || padrao);
+      }
+      return dados;
+    }
+
+    // ---------- tela ----------
+    function selo(texto, classe) {
+      const el = $('selo');
+      el.textContent = texto;
+      el.className = 'selo' + (classe ? ' ' + classe : '');
+    }
+    function aviso(texto) { $('aviso').textContent = texto; $('aviso').hidden = false; }
+    function limparAviso() { $('aviso').hidden = true; }
+    function avisoOk(texto) {
+      const el = $('status');
+      el.textContent = texto;
+      el.hidden = false;
+      clearTimeout(temporizadorStatus);
+      temporizadorStatus = setTimeout(() => { el.hidden = true; }, 4000);
+    }
+
+    function celula(tr, texto, classe) {
+      const td = tr.insertCell();
+      td.textContent = texto;
+      if (classe) td.className = classe;
+    }
+    function linha(p) {
+      const tr = document.createElement('tr');
+      const baixo = estoqueBaixo(p);
+      celula(tr, p.nome);
+      celula(tr, moeda.format(p.preco || 0), 'num');
+      celula(tr, p.quantidade, 'num');
+      celula(tr, p.estoqueMinimo, 'num');
+      celula(tr, baixo ? 'Estoque baixo' : 'Normal', baixo ? 'alerta' : 'normal');
+      return tr;
+    }
+
+    function desenhar() {
+      const termo = $('pesquisa').value.toLowerCase().trim();
+      const filtro = $('filtroStatus').value;
+      const visiveis = produtos.filter((p) => {
+        if (termo && !String(p.nome).toLowerCase().includes(termo)) return false;
+        if (filtro === 'baixo') return estoqueBaixo(p);
+        if (filtro === 'normal') return !estoqueBaixo(p);
+        return true;
+      });
+
+      $('corpo').replaceChildren(...visiveis.map(linha));
+      $('vazio').hidden = visiveis.length > 0;
+      $('vazio').textContent = produtos.length
+        ? 'Nenhum produto corresponde à busca ou ao filtro.'
+        : 'Nenhum produto cadastrado ainda.';
+
+      $('indProdutos').textContent = produtos.length;
+      $('indUnidades').textContent = produtos.reduce((s, p) => s + p.quantidade, 0).toLocaleString('pt-BR');
+      $('indBaixo').textContent = produtos.filter(estoqueBaixo).length;
+
+      $('atualizadoEm').textContent = atualizadoEm && !modoDemo
+        ? 'Atualizado às ' + atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : '';
+    }
+
+    async function carregar() {
+      $('btnAtualizar').disabled = true;
+      try {
+        if (modoDemo) {
+          if (!produtos.length) produtos = PRODUTOS_DEMO.map((p) => ({ ...p }));
+          selo('MODO DEMO', 'demo');
+        } else {
+          const lista = await chamar('/produtos');
+          if (!Array.isArray(lista)) throw new ErroApi(0, 'Resposta inesperada do servidor.');
+          produtos = lista;
+          selo('AO VIVO');
+        }
+        atualizadoEm = new Date();
+        limparAviso();
+      } catch (e) {
+        selo('SEM CONEXÃO', 'erro');
+        aviso(e.message + (produtos.length ? ' Exibindo os últimos dados carregados.' : ''));
+      } finally {
+        $('btnAtualizar').disabled = false;
+      }
+      desenhar();
+    }
+
+    // ---------- sessão do ADMIN ----------
+    function mostrarSessao() {
+      const el = $('sessao');
+      el.replaceChildren();
+      if (!usuario) { el.hidden = true; return; }
+      const texto = document.createElement('span');
+      texto.textContent = usuario.nome + ' (ADMIN)';
+      const sair = document.createElement('button');
+      sair.type = 'button';
+      sair.className = 'link-botao';
+      sair.textContent = 'Sair';
+      sair.addEventListener('click', encerrarSessao);
+      el.append(texto, sair);
+      el.hidden = false;
+    }
+    function encerrarSessao() {
+      // Só descarta o token local. Não chama /auth/logout porque ele desloga a conta em todos os aparelhos.
+      token = null;
+      usuario = null;
+      mostrarSessao();
+    }
+
+    // ---------- janela de cadastro ----------
+    function erroForm(id, texto) { $(id).textContent = texto; $(id).hidden = false; }
+    function limparErros() {
+      // limpa o texto também, para não sobrar mensagem velha no elemento escondido
+      for (const id of ['erroLogin', 'erroProduto']) {
+        $(id).textContent = '';
+        $(id).hidden = true;
+      }
+    }
+    function mostrarEtapa(etapa) {
+      $('formLogin').hidden = etapa !== 'login';
+      $('formProduto').hidden = etapa !== 'produto';
+      ($('formLogin').hidden ? $('nome') : $('email')).focus();
+    }
+    function abrirCadastro() {
+      limparErros();
+      $('dlg').showModal();
+      mostrarEtapa(modoDemo || token ? 'produto' : 'login');
+    }
+
+    async function entrar(ev) {
+      ev.preventDefault();
+      limparErros();
+      const email = $('email').value.trim();
+      const senha = $('senha').value;
+      if (!email || !senha) return erroForm('erroLogin', 'Informe e-mail e senha.');
+
+      $('btnEntrar').disabled = true;
+      try {
+        const sessao = await chamar('/auth/login', { metodo: 'POST', corpo: { email, senha } });
+        token = sessao.idToken;
+        // O login não devolve o papel; quem diz se é ADMIN é o /auth/me.
+        const perfil = await chamar('/auth/me', { auth: true });
+        if (perfil.papel !== 'ADMIN') {
+          throw new ErroApi(403, 'Este usuário não é administrador. Só ADMIN cadastra produtos.');
+        }
+        usuario = perfil;
+        $('senha').value = '';
+        mostrarSessao();
+        mostrarEtapa('produto');
+      } catch (e) {
+        token = null;
+        usuario = null;
+        erroForm('erroLogin', e.message);
+      } finally {
+        $('btnEntrar').disabled = false;
+      }
+    }
+
+    function lerInteiro(texto) {
+      const n = Number(texto);
+      return texto.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= 1000000 ? n : null;
+    }
+
+    async function salvarProduto(ev) {
+      ev.preventDefault();
+      limparErros();
+
+      // O backend valida de novo; aqui é só para dar resposta rápida.
+      const nome = $('nome').value.trim();
+      const textoPreco = $('preco').value.trim();
+      const preco = Number(textoPreco);
+      const quantidadeInicial = lerInteiro($('quantidade').value);
+      const estoqueMinimo = lerInteiro($('minimo').value);
+
+      if (!nome || nome.length > 120) return erroForm('erroProduto', 'Informe o nome (até 120 caracteres).');
+      if (textoPreco === '' || !Number.isFinite(preco) || preco < 0 || preco > 1000000) {
+        return erroForm('erroProduto', 'Informe um preço entre 0 e 1.000.000.');
+      }
+      if (quantidadeInicial === null || estoqueMinimo === null) {
+        return erroForm('erroProduto', 'Quantidade e estoque mínimo devem ser inteiros não negativos.');
+      }
+
+      if (modoDemo) {
+        produtos.push({ id: 'demo-' + Date.now(), nome, preco, quantidade: quantidadeInicial, estoqueMinimo });
+        concluirCadastro('Produto cadastrado na demonstração.');
+        return;
+      }
+
+      $('btnSalvar').disabled = true;
+      try {
+        await chamar('/produtos', {
+          metodo: 'POST', auth: true,
+          corpo: { nome, preco, quantidadeInicial, estoqueMinimo },
+        });
+        concluirCadastro('Produto cadastrado.');
+        await carregar();
+      } catch (e) {
+        if (e.status === 401) {
+          // idToken vence em 1 hora: pede o login de novo.
+          encerrarSessao();
+          mostrarEtapa('login');
+          erroForm('erroLogin', 'Sessão expirada. Entre novamente.');
+        } else {
+          erroForm('erroProduto', e.message);
+        }
+      } finally {
+        $('btnSalvar').disabled = false;
+      }
+    }
+
+    function concluirCadastro(mensagem) {
+      $('dlg').close();
+      $('formProduto').reset();
+      avisoOk(mensagem);
+      desenhar();
+    }
+
+    // ---------- início ----------
+    $('btnCadastrar').addEventListener('click', abrirCadastro);
+    $('btnAtualizar').addEventListener('click', carregar);
+    $('pesquisa').addEventListener('input', desenhar);
+    $('filtroStatus').addEventListener('change', desenhar);
+    $('formLogin').addEventListener('submit', entrar);
+    $('formProduto').addEventListener('submit', salvarProduto);
+    document.querySelectorAll('[data-fechar]').forEach((b) =>
+      b.addEventListener('click', () => $('dlg').close()));
+
+    carregar();
+    if (!modoDemo) {
+      // Atualiza sozinho enquanto a aba está aberta (4 chamadas por minuto, longe do limite de 300).
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && !$('dlg').open) carregar();
+      }, INTERVALO_MS);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') carregar();
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

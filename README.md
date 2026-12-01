@@ -1,237 +1,170 @@
-# A3 Estoque – Microsserviços
+# A3 Estoque com Pedidos (Microsserviços com Spring Boot + Firebase)
 
-Sistema de controle de estoque com login separado, bancos segregados,
-concorrência segura, escala horizontal e mensageria via banco de dados.
+Trabalho A3 (UniRitter). Sistema de estoque e pedidos com 5 microsserviços Java.
 
-## Passo 0: criar o Firebase (só uma vez)
-O login usa **Firebase Authentication** e os perfis dos usuários ficam no **Firestore**.
-1. Entre em https://console.firebase.google.com e clique em **Criar projeto** (pode desligar o Analytics).
-2. Menu **Criação > Authentication > Vamos começar > E-mail/senha > Ativar > Salvar**.
-3. Menu **Criação > Firestore Database > Criar banco de dados**, escolha `southamerica-east1 (São Paulo)` e **modo de produção**.
-4. Engrenagem **> Configurações do projeto > Geral**: copie o **ID do projeto** e a **Chave de API da Web**.
-   (Se a chave não aparecer, clique no ícone `</>` para registrar um app da Web e ela surge.)
-5. Mesma tela, aba **Contas de serviço > Gerar nova chave privada**. Deixe o arquivo baixado na pasta Downloads
-   (o `configurar.sh` acha e move sozinho para `firebase/service-account.json`, que NÃO vai para o GitHub).
-6. (Recomendado) **Firestore > Regras**: cole o conteúdo de `firebase/firestore.rules` e clique em **Publicar**.
+| Serviço | Porta | Banco (projeto Firebase) | Função |
+|---|---|---|---|
+| gateway | 8080 | nenhum | Porta de entrada única. Confere o login (JWT), limita requisições, divide a carga entre as cópias |
+| auth-service | 8081 | a3-auth | Cadastro, login, refresh, logout, dados do usuário (LGPD) |
+| estoque-service | 8082 | a3-estoque | Produtos, entradas de mercadoria, reserva com transação (concorrência) |
+| pedido-service | 8083 | a3-pedidos | Pedidos do cliente, cancelamento |
+| notificacao-worker | 8084 | lê os 3 | Mensageria: processa a coleção `eventos` de cada banco |
 
-## Como rodar
-Pré-requisito: Docker + Docker Compose e o Passo 0 feito.
+Tecnologias: Java 21, Spring Boot 4.1.2, Spring Cloud Gateway, Firebase Admin SDK 9.9.0 (Authentication + Firestore), Maven, Docker.
 
-```bash
-./configurar.sh                                           # confere tudo e cria o .env com senhas fortes
-docker compose up -d --build                              # 1 réplica de cada
-docker compose up -d --build --scale estoque-service=3    # 3 réplicas do estoque
-docker compose ps                                         # todos devem ficar "healthy"
-docker compose logs auth-service                          # mostra se o Firebase está OK
-```
-Abra http://localhost:8080 , crie uma conta (a primeira vira **admin**) e entre.
-Senha: mínimo 8 caracteres, com letras e números.
+## Requisitos do trabalho e onde estão
 
-## Publicar em um VPS Linux com HTTPS
-O Compose local continua disponível como acima. Para produção, use um VPS Linux com Docker Compose v2,
-um domínio apontado para o IP público do VPS e as portas TCP 80/443 (e UDP 443, opcional para HTTP/3)
-liberadas no firewall. O Caddy obtém e renova automaticamente o certificado HTTPS.
-
-1. Crie o projeto Firebase e configure Authentication e Firestore conforme o Passo 0. Como a chave
-   privada atual está nesta pasta sincronizada pelo OneDrive, revogue-a no Firebase e gere uma chave
-   nova no Console do Firebase. Transfira-a diretamente para o VPS por um canal seguro, sem salvá-la
-   nesta pasta sincronizada; não a envie ao GitHub.
-2. Instale Docker Engine e o plugin Docker Compose no VPS. Envie o código do projeto sem `.env` e
-   sem `firebase/service-account.json`. No VPS, copie `.env.example` para `.env`, coloque a nova
-   chave em `firebase/service-account.json` e rode `bash configurar.sh`; o script solicita os dados
-   do Firebase e gera as senhas do PostgreSQL. Proteja os arquivos com
-   `chmod 600 .env firebase/service-account.json`.
-3. Edite `.env` (por exemplo, `nano .env`) e troque `DOMAIN` pelo domínio real. Mantenha
-   `CADASTRO_ABERTO=false`: quando ainda não há usuários, o primeiro cadastro cria o administrador;
-   depois, novos cadastros ficam bloqueados. Só use `true` se quiser abrir o cadastro para outras
-   contas. No Firebase Authentication, adicione o domínio em **Authorized domains**. Se restringir a
-   chave web no Google Cloud, permita o referer `https://SEU_DOMINIO/*`.
-4. Confirme que a rede `172.29.240.0/24` não conflita com uma rede existente no VPS. Se conflitar,
-   altere o mesmo CIDR em `docker-compose.prod.yml` e `gateway/nginx.conf`.
-5. Aponte os registros DNS A (e AAAA se o VPS tiver IPv6 funcional) do domínio para o VPS. Libere
-   as portas 80 e 443 no firewall do provedor e no firewall do sistema.
-6. Na pasta do projeto no VPS, inicie a produção:
-
-   ```bash
-   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-   docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
-   ```
-
-   O gateway continua acessível apenas localmente na porta 8080; o tráfego público passa pelo Caddy.
-   Verifique `https://SEU_DOMINIO/` e `docker compose -f docker-compose.yml -f docker-compose.prod.yml logs caddy`.
-7. Crie a primeira conta pelo site HTTPS e confirme que ela é administradora. Com
-   `CADASTRO_ABERTO=false`, os cadastros seguintes já ficam bloqueados.
-
-Não publique os arquivos `.env` ou `firebase/service-account.json`. Este ambiente de desenvolvimento
-não tem Docker instalado e o diretório ainda não é um repositório Git; portanto, os containers e a URL
-pública só poderão ser verificados depois de configurar o VPS e o DNS.
-
-## Publicar no Render
-O Blueprint `render.yaml` configura o frontend/gateway público, as duas APIs como serviços privados,
-o worker de notificações e um PostgreSQL gerenciado. O HTTPS é fornecido pelo Render; não use o Caddy
-nem o `docker-compose.prod.yml` neste caminho. Os recursos ficam em Ohio, região disponível do Render
-mais próxima do Brasil entre as opções listadas. O Blueprint usa planos pagos pequenos e PostgreSQL
-`basic-256mb`; confira os preços e limites atuais no painel antes de confirmar. Os planos gratuitos
-não são apropriados para produção contínua.
-
-1. Crie um repositório **privado** no GitHub para o conteúdo desta pasta `prototipo/` e envie o código.
-   O `render.yaml` deve ficar na raiz do repositório. Não envie `.env` nem
-   `firebase/service-account.json`; confirme que o `.gitignore` está aplicado antes do primeiro push.
-2. Crie uma conta no Render, selecione **New > Blueprint** e conecte o repositório. Revise os recursos
-   e os custos mostrados pelo Render antes de confirmar. Ao sincronizar o Blueprint, informe
-   `FIREBASE_PROJECT_ID` e `FIREBASE_API_KEY` para `a3-auth-service` e `FIREBASE_PROJECT_ID` para
-   `a3-estoque-service`.
-3. No serviço `a3-auth-service`, abra **Environment > Secret Files** e adicione um arquivo chamado
-   `firebase-service-account.json` com o conteúdo de uma chave nova de conta de serviço do Firebase.
-   A chave que está na pasta sincronizada pelo OneDrive deve ser revogada antes da publicação. Gere
-   outra no Console do Firebase e não a coloque no GitHub. A variável
-   `GOOGLE_APPLICATION_CREDENTIALS` já aponta para o caminho do arquivo no Render.
-4. Aguarde os serviços ficarem disponíveis e crie a primeira conta pelo endereço HTTPS público do
-   serviço `a3-estoque`. Ela será a administradora inicial; o Blueprint mantém
-   `CADASTRO_ABERTO=false`, então os cadastros seguintes ficam bloqueados.
-5. No Firebase Authentication, adicione o domínio exato `a3-estoque.onrender.com` em
-   **Authorized domains**. Se usar um domínio próprio, adicione-o também ao Firebase e configure-o no
-   painel Render, seguindo as instruções DNS para ativar o certificado HTTPS.
-
-O Render exige um repositório Git conectado, e esta cópia ainda não é um repositório. A implantação
-também depende de criar a conta, aprovar os recursos/custos e inserir a chave Firebase diretamente no
-painel do Render.
-
-## Problemas comuns
-| Sintoma | Solução |
-|---|---|
-| "Login indisponível: configuração do Firebase incompleta" | `docker compose logs auth-service` mostra o motivo exato; corrija e rode `docker compose up -d --build` |
-| "Não foi possível conectar ao servidor" | confira se o gateway está saudável e se o domínio/DNS e o HTTPS do provedor estão configurados |
-| Erro `bind source path does not exist` | falta `firebase/service-account.json`: rode `./configurar.sh` |
-| Banco recusa a senha / `estoque_app` não existe | confira primeiro as credenciais; `docker compose down -v` apaga permanentemente os dados do PostgreSQL. Faça e valide um backup antes; só recrie o volume se puder perder todos os dados |
-| "Muitas tentativas" | proteção contra força bruta: espere 1 minuto |
-
-## Testar a API no Postman
-Importe `postman/A3-Estoque.postman_collection.json` (Postman > Import) e rode em ordem.
-Defina uma senha própria na variável de coleção `senhaTeste` antes de registrar ou fazer login; não
-grave senhas reais na coleção exportada. O Login salva o token sozinho; a pasta Segurança mostra o
-401 sem token.
-
-## Testes automatizados do backend
-Os testes unitários do serviço de autenticação usam o runner nativo do Node.js:
-
-```bash
-cd services/auth-service
-npm test
-```
-
-Os testes de autorização do serviço de estoque podem ser executados da mesma forma:
-
-```bash
-cd services/estoque-service
-npm test
-```
-
-## Arquitetura
-```
-Navegador ──► gateway (nginx :8080)
-                 ├── /            → frontend (HTML/JS)
-                 ├── /api/auth    → auth-service     ──► Firebase Auth (senhas) + Firestore (perfis)
-                 └── /api/estoque → estoque-service xN ─► estoque_db
-                                                          ▲  (tabela outbox)
-                                    notificacao-worker ───┘
-```
-
-## Estrutura de pastas
-```
-docker-compose.yml          sobe tudo
-gateway/nginx.conf          API Gateway + balanceamento + rate limit
-configurar.sh               confere .env, senhas e chave do Firebase antes de subir
-gateway/                    Dockerfile + nginx.conf (gateway) e snippets de segurança/CORS/proxy
-infra/postgres/01-criar-banco.sh  cria estoque_db e o usuário estoque_app (sem superpoderes)
-firebase/                   service-account.json (ignorado pelo git) + firestore.rules
-frontend/                   Quasar (Vue 3) via CDN: index.html, css/app.css, js/ApiClient.js, js/app.js
-services/
-  auth-service/             login/cadastro via Firebase Auth, perfis no Firestore
-  estoque-service/          produtos, movimentações, lock otimista, outbox
-  notificacao-worker/src/   lê a outbox e gera alertas de estoque baixo
-testes/carga-k6.js          teste de concorrência
-postman/                    coleção pronta para o Postman
-```
-Os dois serviços de API seguem a estrutura do **express-generator** (`--no-view`, só API):
-```
-bin/www        sobe o servidor HTTP (porta, erros, SIGTERM) e monta as dependências
-app.js         cria o app Express: morgan (log), express.json, rotas, 404 e erros
-routes/        index.js (/health) + rotas do serviço
-```
-Por dentro, as camadas: `routes → controllers → services → repositories → banco`,
-com `models/` (entidades), `middlewares/`, `errors/`, `config/` e `utils/validacao.js`.
-
-## Como cada requisito é atendido
 | Requisito | Onde |
 |---|---|
-| API REST | rotas em `services/*/routes` (GET/POST, JSON, status HTTP corretos) |
-| Login separado | `auth-service` + Firebase Authentication; o estoque só confere o token do Firebase (`middlewares/autenticar.js`) |
-| Banco segregado na nuvem | usuários no **Firestore** (nuvem, NoSQL) e estoque no **PostgreSQL** (`DATABASE_URL` pode ir pro Neon/Supabase) |
-| Concorrência | lock otimista (coluna `versao`) + retry em `EstoqueService.movimentar` |
-| Escala horizontal | serviços sem estado + `--scale` + nginx balanceando; header `X-Instancia` |
-| Mensageria via BD | Outbox Pattern + `FOR UPDATE SKIP LOCKED` no `OutboxWorker` |
-| Microsserviços | 3 serviços independentes, cada um com seu Dockerfile |
+| API REST | Controllers de cada serviço (`/auth`, `/produtos`, `/pedidos`) |
+| Serviço de login separado | `auth-service` (Firebase Authentication) |
+| Banco segregado na nuvem | Um projeto Firebase por serviço: a3-auth, a3-estoque, a3-pedidos |
+| Concorrência | `ReservaService` (estoque) com `runTransaction`; worker pega evento com transação |
+| Escala horizontal | Serviços sem estado; gateway com `lb://` e 2 cópias; `docker-compose.yml` |
+| Mensageria via banco | Coleção `eventos` (padrão Outbox) + `notificacao-worker` |
+| Microsserviços | 5 projetos separados, cada um com seu banco e seu deploy |
+| Front | `frontend/` (loja + painel), servido pelo nginx no `docker-compose.yml` (porta 5500) |
 
-## Orientação a Objetos
-- **Classes por camada:** `UsuarioRepository` (Firestore), `FirebaseAuthGateway`, `AuthService`, `AuthController`, `ProdutoRepository`, `EstoqueService`...
-- **Encapsulamento:** campos/métodos privados (`#app` no singleton `Firebase`, `#post`, `#validarQuantidade`).
-- **Regra no objeto:** `Produto.darSaida()` impede estoque negativo.
-- **Herança:** `AppError` → `NaoEncontradoError`, `ConflitoError`...
-- **Classe abstrata + polimorfismo:** `EventoHandler` → `EstoqueBaixoHandler`, `EstoqueMovimentadoHandler`.
-- **Singleton:** `Database.get()` e `Firebase.app()`.
-- **Injeção de dependência:** cada `bin/www` cria as dependências e `app.js` monta Repository → Service → Controller.
+## Passo 1: criar os projetos no Firebase
 
-## Front-end (Quasar + Vue 3)
-Sem etapa de build: o Quasar vem por CDN e o nginx serve os arquivos.
-- `index.html`: templates das telas (login dividido, painel, produtos, movimentações, alertas, dialogs).
-- `js/app.js`: estado e ações do Vue (composition API) + tema da marca.
-- `js/ApiClient.js`: classe que conversa com a API e renova o token sozinha.
-- `css/app.css`: tema corporativo (azul-marinho + laranja), cards, tabelas, responsivo.
+1. Acesse https://console.firebase.google.com e crie 3 projetos: `a3-auth`, `a3-estoque`, `a3-pedidos` (o Firebase pode adicionar um final no id, ex.: `a3-auth-1a2b3`; anote o id real).
+2. Em cada projeto: **Firestore Database > Criar banco de dados > modo de produção > local `southamerica-east1`**.
+3. Só no `a3-auth`: **Authentication > Começar > E-mail/senha > Ativar**.
+4. Em cada projeto: **Configurações do projeto (engrenagem) > Contas de serviço > Gerar nova chave privada**. Salve os 3 arquivos numa pasta FORA do projeto, ex.: `~/chaves-a3/a3-auth-key.json`, `a3-estoque-key.json`, `a3-pedidos-key.json`. **Nunca envie esses arquivos para o GitHub nem cole o conteúdo em chat.**
+5. No `a3-auth`: **Configurações do projeto > Geral > Chave de API da Web**. Copie (é o `FIREBASE_API_KEY`).
+6. Em cada projeto, **Firestore > Regras**: cole o conteúdo de `firestore.rules` e publique (bloqueia acesso direto de apps; só nossos serviços acessam).
 
-## Endpoints
-| Método | Rota (via gateway) | Auth |
-|---|---|---|
-| POST | /api/auth/registrar | — |
-| POST | /api/auth/login | — |
-| POST | /api/auth/renovar | — |
-| POST | /api/auth/sair | token (invalida as sessões no Firebase) |
-| GET | /api/auth/me | token |
-| GET | /api/auth/usuarios | token admin |
-| PATCH | /api/auth/usuarios/:id/papel | token admin (`{papel: admin|operador}`) |
-| GET | /api/estoque/produtos | token |
-| POST | /api/estoque/produtos | token admin |
-| GET | /api/estoque/movimentacoes | token |
-| GET | /api/estoque/notificacoes | token |
-| POST | /api/estoque/produtos/:id/movimentacoes | token (`{tipo: ENTRADA|SAIDA, quantidade}`) |
+## Passo 2: variáveis de ambiente
 
-## Demonstração de concorrência
-Com um produto de 100 unidades, 300 saídas simultâneas em 2 réplicas resultaram
-em exatamente 100 aceitas, saldo final 0 e nunca negativo. Para repetir:
-`k6 run -e TOKEN=<accessToken> -e PRODUTO=1 testes/carga-k6.js`
+Gere um token interno (qualquer texto aleatório com 32 caracteres ou mais):
+```bash
+openssl rand -hex 32
+```
 
-## Como o Firebase entra no login
-1. **Cadastro** (`POST /api/auth/registrar`): o auth-service cria a conta no Firebase Authentication
-   (ele guarda a senha), grava o perfil em `usuarios/{uid}` no Firestore numa **transação**
-   (o primeiro vira admin, mesmo com cadastros simultâneos) e coloca o papel dentro do token (*custom claim*).
-   Se o Firestore falhar, a conta é apagada (compensação).
-2. **Login** (`POST /api/auth/login`): o Firebase confere a senha e devolve o token (vale 1 hora) + refresh token.
-3. **Estoque**: só confere a assinatura do token com as chaves públicas do Google. Não precisa de senha nem de credencial.
-4. **Usuários** (tela só para admin): lista os perfis do Firestore e permite trocar operador/admin.
+| Variável | gateway | auth | estoque | pedido | worker |
+|---|---|---|---|---|---|
+| `TOKEN_INTERNO` | ✔ | ✔ | ✔ | ✔ | ✔ (o mesmo valor em todos) |
+| `AUTH_PROJECT_ID` | id do a3-auth | | | | id do a3-auth |
+| `FIREBASE_PROJECT_ID` | | id do a3-auth | id do a3-estoque | id do a3-pedidos | |
+| `FIREBASE_CREDENCIAIS` | | caminho da chave a3-auth | caminho da chave a3-estoque | caminho da chave a3-pedidos | |
+| `FIREBASE_API_KEY` | | chave web do a3-auth | | | |
+| `ADMIN_EMAILS` | | seu e-mail | | | |
+| `AUTH_CREDENCIAIS`, `ESTOQUE_CREDENCIAIS`, `PEDIDOS_CREDENCIAIS` | | | | | os 3 caminhos |
+| `ESTOQUE_PROJECT_ID`, `PEDIDOS_PROJECT_ID` | | | | | ids reais (se tiverem final) |
 
-## Segurança (o que foi blindado)
-| Camada | Proteção |
+No IntelliJ: abra cada pasta como projeto Maven (ou abra a pasta raiz e adicione os 5 `pom.xml` em **Maven > + Add Maven Projects**). Em **Run > Edit Configurations > (classe Application) > Environment variables**, cole no formato `NOME=valor;NOME2=valor2`.
+
+## Passo 3: rodar
+
+Ordem: auth, estoque, pedido, worker, gateway. Clique no ▶ de cada `...Application.java` (ou `./mvnw spring-boot:run` no terminal dentro da pasta).
+
+Teste rápido (tudo passa pelo gateway na 8080):
+```bash
+# cadastro
+curl -X POST localhost:8080/auth/cadastro -H "Content-Type: application/json" \
+  -d '{"nome":"Guilherme","email":"seu-email@exemplo.com","senha":"Senha1234","aceiteTermos":true}'
+# login (copie o idToken da resposta)
+curl -X POST localhost:8080/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"seu-email@exemplo.com","senha":"Senha1234"}'
+# criar produto (precisa ser ADMIN)
+curl -X POST localhost:8080/produtos -H "Authorization: Bearer COLE_O_ID_TOKEN" -H "Content-Type: application/json" \
+  -d '{"nome":"Notebook","preco":3500,"quantidadeInicial":5,"estoqueMinimo":1}'
+```
+
+Swagger (documentação das rotas): rode o serviço com `SWAGGER=true` e abra `http://localhost:8082/swagger-ui.html` (porta do serviço). Lembre que, chamando direto, é preciso o header `X-Internal-Token`.
+
+## Rodar com Docker (escala horizontal)
+
+```bash
+mkdir chaves   # coloque aqui os 3 JSON com os nomes a3-auth-key.json, a3-estoque-key.json, a3-pedidos-key.json
+cp .env.exemplo .env   # e preencha
+docker compose up --build
+```
+Sobem 2 estoques, 2 pedidos e 2 workers. Nos logs dá para ver o gateway alternando entre as cópias e cada worker pegando eventos diferentes.
+
+## Testes
+
+**Testes unitários (JUnit 5 + Mockito):** 59 testes, não precisam de Firebase nem de internet. Em cada pasta de serviço:
+```bash
+./mvnw test
+```
+| Serviço | Testes |
 |---|---|
-| Segredos | `.env` e `service-account.json` fora do git (`.gitignore`) e com `chmod 600`; senhas do banco aleatórias geradas pelo `configurar.sh`; nada secreto dentro das imagens (`.dockerignore`) |
-| Rede | gateway publicado só em `127.0.0.1`; Postgres e worker numa rede `internal` (sem porta e sem internet); nenhum serviço exposto além do nginx |
-| Containers | rodam **sem root** (`USER node`, `nginx-unprivileged`), disco somente leitura, `cap_drop: ALL`, `no-new-privileges`, limites de memória/CPU/processos, healthcheck e logs com rotação |
-| Banco | usuário `estoque_app` sem superpoderes, dono só do `estoque_db`; senhas com `scram-sha-256`; consultas sempre parametrizadas (`$1`), sem SQL injection |
-| Gateway (nginx) | esconde versão; CSP, X-Frame-Options, nosniff, Referrer-Policy; CORS só para localhost; corpo máx. 64 KB; timeouts contra clientes lentos; **10 tentativas/min** em login e cadastro, 50 req/s no resto (429) |
-| APIs (Express 5) | validação de tipo/tamanho/formato em toda entrada; `express.json` limitado a 10 KB; respostas sem cache; cabeçalhos defensivos; sem `X-Powered-By`; erros sem stack trace; 404 em JSON; dependências com `npm audit` = 0 vulnerabilidades |
-| Login | senha forte (8+, letras e números); mensagem única para e-mail/senha errados; ambos os serviços verificam tokens revogados e exigem papel atribuído pelo sistema; falhas inesperadas do Firebase não são mascaradas como 401; sair invalida o refresh token; trocar papel derruba as sessões; admin não muda o próprio papel; `CADASTRO_ABERTO=false` permite somente o primeiro administrador e bloqueia os cadastros seguintes; contas Firebase sem perfil do sistema não recebem acesso nem renovam sessão |
-| Front | Vue e Quasar com versão fixa + **SRI** (`integrity`): se o CDN for adulterado, o navegador bloqueia |
-| Firestore | regras negam todo acesso direto (`firebase/firestore.rules`); só o Admin SDK do auth-service acessa |
+| auth-service | 13 (`AuthServiceTest`, `TentativasLoginServiceTest`) |
+| estoque-service | 18 (`ProdutoServiceTest`, `ReservaServiceTest`) |
+| pedido-service | 10 (`PedidoServiceTest`) |
+| notificacao-worker | 8 (`TratadorEventosTest`) |
+| gateway | 10 (`AutenticacaoFilterTest`, `LimiteRequisicoesTest`) |
 
-Para produção, configure no Google Cloud as restrições da chave web (APIs: Identity Toolkit e Token Service)
-e avalie trocar `localStorage` por cookie `HttpOnly`.
-O teste de carga (k6) pode esbarrar no limite de 50 req/s por IP; para o teste, aumente `rate` no `gateway/nginx.conf`.
+O GitHub Actions (`.github/workflows/ci.yml`) roda esses testes nos 5 serviços a cada push e pull request.
+
+**Dashboard (`frontend/dashboard.html`):** painel de estoque que lê `GET /produtos` do gateway (porta 8080, troque `API_URL` no topo do script se precisar) e atualiza sozinho a cada 15 s. Cadastrar produto pede login de ADMIN; o token fica só na memória da página. Com `dashboard.html?demo=1` ele usa dados fictícios e não chama a API (plano B para a apresentação).
+O teste roda em um Chrome de verdade, sem Firebase, usando um gateway de mentirinha (`testes/mock_gateway.py`):
+```bash
+pip install playwright && python3 -m playwright install chromium   # uma vez
+python3 testes/teste-dashboard.py                                    # 47 verificações
+python3 testes/mock_gateway.py                                       # (opcional) sobe o gateway de mentirinha na 8080 para ensaiar o dashboard
+```
+**Front (`frontend/index.html`):** a loja de verdade, em HTML + JavaScript puro (sem build). Telas: Entrar, Criar conta, vitrine de produtos, carrinho, Meus pedidos (cancelar devolve o estoque), Meus dados (LGPD: corrigir nome, consentimento, baixar JSON, excluir conta) e a área do ADMIN (cadastrar, editar, dar entrada, histórico e remover produto, ver todos os pedidos). Fala só com o gateway (`http://<host>:8080`; para trocar, defina `window.A3_API_URL` antes do script). O `idToken` fica só na memória; o refresh token fica no `sessionStorage` e é renovado sozinho (uma única renovação mesmo com várias chamadas ao mesmo tempo). Os botões escondidos por perfil são só conveniência: quem barra é o gateway.
+```bash
+# Opção 1: Docker (sobe tudo junto, front em http://localhost:5500)
+docker compose up --build
+
+# Opção 2: só o front, em qualquer servidor estático (o gateway já libera a porta 5500 no CORS)
+cd frontend && python3 -m http.server 5500
+```
+Teste do front, no mesmo esquema (Chrome de verdade + gateway de mentirinha, sem Firebase):
+```bash
+python3 testes/teste-front-mock.py                                   # 91 verificações
+```
+Cobre vitrine e busca, carrinho (limite pelo estoque, F5 mantém), login obrigatório para finalizar, erros 409/422/503, compra e cancelamento com estorno, proteção de telas por perfil, cadastro, LGPD, CRUD do ADMIN, renovação de token, sessão expirada, XSS, falha da API, celular (390 px) e gateway desligado.
+O CI roda os dois testes de navegador (job `dashboard`).
+
+**Teste de ponta a ponta:** `testes/teste-completo.sh` testa tudo pelo gateway (34 verificações): cadastro e login, ataques (token falso, header forjado, rota interna, `../`), concorrência (2 clientes na última unidade e 20 pedidos para 5 unidades: exatamente 5 confirmados), IDOR, cancelamento com devolução pelo worker e LGPD.
+
+Para rodar sem a nuvem, use o Firebase Emulator (`testes/subir-emulador.sh`), suba os serviços com `FIRESTORE_EMULATOR_HOST=127.0.0.1:8089` e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, e rode `LIMPAR_EMULADOR=sim bash testes/teste-completo.sh`. Precisa de `curl` e `jq`.
+
+## Organização do código
+
+Os 5 serviços seguem o mesmo jeito de organizar (cada um só tem as pastas que usa):
+
+```
+com.br.a3.<servico>
+├── config       FirebaseConfig (conexão com o Firebase)
+├── filter       FiltroGateway (serviços) / AutenticacaoFilter (gateway)
+├── controller   rotas REST
+├── service      regras de negócio
+├── repository   acesso ao Firestore
+├── model        documentos do banco
+├── dto          o que entra e sai da API
+├── exception    exceções + GlobalExceptionHandler
+└── client       chamadas HTTP para outro serviço ou para o Firebase
+```
+
+## Como trabalhar no repositório (branches e commits)
+
+- A `main` só recebe código que funciona. Ninguém faz commit direto nela.
+- Uma branch por funcionalidade ou correção: `feature/login`, `feature/reserva-estoque`, `fix/cancelamento-pedido`, `docs/apresentacao`.
+- Terminou? Abra um **Pull Request** para a `main`, espere o CI ficar verde e peça para um colega revisar.
+- Cada PR fecha uma issue (`Fecha #12` na descrição) e a issue fica dentro do milestone dela.
+- Mensagens de commit em português, no formato `tipo: o que mudou`:
+  - `feat: cadastro de produto com estoque mínimo`
+  - `fix: pedido cancelado não devolvia o estoque`
+  - `test: testes do PedidoService`
+  - `docs: passo a passo do Firebase`
+  - `refactor: move FiltroGateway para o pacote filter`
+  - `chore: atualiza dependências`
+- Nunca suba chaves do Firebase, `.env` ou a pasta `target/` (o `.gitignore` já bloqueia).
+
+## Rotas
+
+| Método e rota | Quem pode |
+|---|---|
+| `POST /auth/cadastro`, `/auth/login`, `/auth/refresh` | todos |
+| `POST /auth/logout` | logado |
+| `GET/PATCH/DELETE /auth/me`, `GET /auth/me/dados`, `PUT /auth/me/consentimentos` | logado (os próprios dados) |
+| `GET /produtos`, `GET /produtos/{id}` | todos |
+| `POST /produtos`, `PUT/DELETE /produtos/{id}`, `POST /produtos/{id}/entradas`, `GET /produtos/{id}/movimentacoes` | ADMIN |
+| `POST /pedidos`, `GET /pedidos`, `GET /pedidos/{id}`, `POST /pedidos/{id}/cancelar` | logado (só os próprios pedidos; ADMIN vê todos com `?todos=true`) |
+
+Documentos: `docs/O-QUE-FAZER.md` (checklist do que falta fazer), `docs/EXPLICACAO-SIMPLES.md` (o sistema explicado com uma lanchonete), `docs/EXPLICACAO.pdf` (explicação completa), `docs/LGPD.md`, `docs/SEGURANCA.md`.

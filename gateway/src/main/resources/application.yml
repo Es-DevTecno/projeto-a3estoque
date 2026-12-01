@@ -1,0 +1,59 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    # "Service discovery" estático: lista as cópias de cada serviço.
+    # O balanceador (lb://) distribui as requisições entre elas em rodízio (round-robin).
+    discovery:
+      client:
+        simple:
+          instances:
+            auth-service:
+              - uri: ${AUTH_URL_1:http://localhost:8081}
+            estoque-service:
+              - uri: ${ESTOQUE_URL_1:http://localhost:8082}
+              - uri: ${ESTOQUE_URL_2:http://localhost:8082}
+            pedido-service:
+              - uri: ${PEDIDO_URL_1:http://localhost:8083}
+              - uri: ${PEDIDO_URL_2:http://localhost:8083}
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth
+              uri: lb://auth-service
+              predicates:
+                - Path=/auth/**
+            - id: estoque
+              uri: lb://estoque-service
+              predicates:
+                - Path=/produtos/**,/produtos
+            - id: pedidos
+              uri: lb://pedido-service
+              predicates:
+                - Path=/pedidos/**,/pedidos
+          default-filters:
+            - SecureHeaders
+            - RemoveResponseHeader=Server
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: ${CORS_ORIGENS:http://localhost:5500,http://127.0.0.1:5500}
+                allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowedHeaders: [Authorization, Content-Type]
+                maxAge: 3600
+
+a3:
+  firebase:
+    auth-project-id: ${AUTH_PROJECT_ID:a3-auth}
+  seguranca:
+    token-interno: ${TOKEN_INTERNO}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

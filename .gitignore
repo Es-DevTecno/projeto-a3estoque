@@ -1,8 +1,25 @@
-node_modules/
+# compilação
+target/
+build/
+# IntelliJ / VS Code
+.idea/
+*.iml
+.vscode/
+# CHAVES DO FIREBASE: NUNCA SUBIR PARA O GITHUB
+chaves/
+*-key.json
+*firebase-adminsdk*.json
+*.pem
+*.p12
+# variáveis de ambiente com segredos (o .env.exemplo pode subir)
 .env
 .env.*
-!.env.example
+!.env.exemplo
+# logs
+logs/
 *.log
-firebase/*
-!firebase/LEIA-ME.md
-!firebase/firestore.rules
+firebase-debug.log
+*-debug.log
+# python (testes)
+__pycache__/
+*.pyc
