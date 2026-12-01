@@ -30,8 +30,8 @@ jobs:
       - name: Testes de ${{ matrix.servico }}
         run: mvn -B test
 
-  # Abre o dashboard em um navegador de verdade, com um gateway de mentirinha
-  # (testes/mock_gateway.py). Também não precisa de Firebase.
+  # Abre o dashboard e o front (loja) em um navegador de verdade, com um gateway de
+  # mentirinha (testes/mock_gateway.py). Também não precisa de Firebase.
   dashboard:
     runs-on: ubuntu-latest
     steps:
@@ -48,3 +48,6 @@ jobs:
 
       - name: Teste do dashboard
         run: python testes/teste-dashboard.py
+
+      - name: Teste do front (loja, carrinho, pedidos, Meus dados e admin)
+        run: python testes/teste-front-mock.py

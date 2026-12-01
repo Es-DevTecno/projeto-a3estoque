@@ -23,6 +23,7 @@ Tecnologias: Java 21, Spring Boot 4.1.2, Spring Cloud Gateway, Firebase Admin SD
 | Escala horizontal | Serviços sem estado; gateway com `lb://` e 2 cópias; `docker-compose.yml` |
 | Mensageria via banco | Coleção `eventos` (padrão Outbox) + `notificacao-worker` |
 | Microsserviços | 5 projetos separados, cada um com seu banco e seu deploy |
+| Front | `frontend/` (loja + painel), servido pelo nginx no `docker-compose.yml` (porta 5500) |
 
 ## Passo 1: criar os projetos no Firebase
 
@@ -104,7 +105,20 @@ pip install playwright && python3 -m playwright install chromium   # uma vez
 python3 testes/teste-dashboard.py                                    # 47 verificações
 python3 testes/mock_gateway.py                                       # (opcional) sobe o gateway de mentirinha na 8080 para ensaiar o dashboard
 ```
-O CI também roda esse teste (job `dashboard`).
+**Front (`frontend/index.html`):** a loja de verdade, em HTML + JavaScript puro (sem build). Telas: Entrar, Criar conta, vitrine de produtos, carrinho, Meus pedidos (cancelar devolve o estoque), Meus dados (LGPD: corrigir nome, consentimento, baixar JSON, excluir conta) e a área do ADMIN (cadastrar, editar, dar entrada, histórico e remover produto, ver todos os pedidos). Fala só com o gateway (`http://<host>:8080`; para trocar, defina `window.A3_API_URL` antes do script). O `idToken` fica só na memória; o refresh token fica no `sessionStorage` e é renovado sozinho (uma única renovação mesmo com várias chamadas ao mesmo tempo). Os botões escondidos por perfil são só conveniência: quem barra é o gateway.
+```bash
+# Opção 1: Docker (sobe tudo junto, front em http://localhost:5500)
+docker compose up --build
+
+# Opção 2: só o front, em qualquer servidor estático (o gateway já libera a porta 5500 no CORS)
+cd frontend && python3 -m http.server 5500
+```
+Teste do front, no mesmo esquema (Chrome de verdade + gateway de mentirinha, sem Firebase):
+```bash
+python3 testes/teste-front-mock.py                                   # 91 verificações
+```
+Cobre vitrine e busca, carrinho (limite pelo estoque, F5 mantém), login obrigatório para finalizar, erros 409/422/503, compra e cancelamento com estorno, proteção de telas por perfil, cadastro, LGPD, CRUD do ADMIN, renovação de token, sessão expirada, XSS, falha da API, celular (390 px) e gateway desligado.
+O CI roda os dois testes de navegador (job `dashboard`).
 
 **Teste de ponta a ponta:** `testes/teste-completo.sh` testa tudo pelo gateway (34 verificações): cadastro e login, ataques (token falso, header forjado, rota interna, `../`), concorrência (2 clientes na última unidade e 20 pedidos para 5 unidades: exatamente 5 confirmados), IDOR, cancelamento com devolução pelo worker e LGPD.
 

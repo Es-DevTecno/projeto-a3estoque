@@ -22,6 +22,13 @@ services:
       PEDIDO_URL_1: http://pedido-1:8083
       PEDIDO_URL_2: http://pedido-2:8083
 
+  # Front (loja + painel). Abra http://localhost:5500 — ele fala com o gateway em :8080.
+  frontend:
+    build: ./frontend
+    ports: ["5500:80"]
+    restart: unless-stopped
+    depends_on: [gateway]
+
   auth:
     <<: *comum
     build: ./auth-service
