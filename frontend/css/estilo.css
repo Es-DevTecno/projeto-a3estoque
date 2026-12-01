@@ -35,6 +35,8 @@ code { background: #eef2f7; border-radius: 4px; padding: 1px 6px; }
 main { max-width: 1200px; margin: 28px auto; padding: 0 20px; }
 main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteúdo só para leitores de tela */
 .carregando, .vazio { color: var(--cinza); text-align: center; padding: 30px 0; }
+.vazio-admin { text-align: center; }
+.vazio-admin .vazio { padding: 10px 0 0; }
 
 /* avisos */
 .avisos { max-width: 1200px; margin: 14px auto 0; padding: 0 20px; min-height: 0; }
