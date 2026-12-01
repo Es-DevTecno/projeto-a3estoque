@@ -3,6 +3,7 @@
 // e o serviço (401 sem token, 403 para quem não é ADMIN).
 import { h, moeda, formatarData, esperar, idCurto, inteiro } from './util.js';
 import { avisar, confirmar, formulario, informar, emblema } from './componentes.js';
+import { produtosExemplo } from './exemplos.js';
 
 const cabecalho = (titulo, subtitulo, ...acoes) =>
   h('div', { class: 'titulo-tela' },
@@ -181,7 +182,10 @@ export async function vitrine(ctx) {
       h('button', { type: 'button', class: 'btn sec', onclick: () => ctx.recarregar() }, '↻ Atualizar')),
     h('div', { class: 'filtros' }, busca),
     lista,
-    vazio);
+    vazio,
+    !produtos.length && ctx.estado.usuario?.papel === 'ADMIN'
+      ? h('p', { class: 'vazio' }, h('a', { class: 'btn', href: '#/admin/estoque' }, 'Cadastrar produtos'))
+      : null);
 }
 
 export function carrinho(ctx) {
@@ -476,6 +480,36 @@ export async function adminEstoque(ctx) {
     if (salvou) { avisar('Produto cadastrado.'); ctx.recarregar(); }
   };
 
+  // Grava os produtos de exemplo, um por um, pela API (só ADMIN). Pula nome que já existe, então não duplica.
+  const exemplos = async (botaoExemplos) => {
+    const jaTem = new Set(produtos.map((p) => String(p.nome).toLowerCase()));
+    const novos = produtosExemplo.filter((p) => !jaTem.has(p.nome.toLowerCase()));
+    if (!novos.length) { avisar('Os produtos de exemplo já estão cadastrados.', 'info'); return; }
+    const ok = await confirmar({
+      titulo: 'Cadastrar produtos de exemplo?',
+      texto: `Vão ser gravados ${novos.length} produtos no banco (${novos.map((p) => p.nome).join(', ')}). Você pode editar ou remover depois.`,
+      botao: 'Cadastrar',
+    });
+    if (!ok) return;
+    botaoExemplos.disabled = true;
+    let feitos = 0;
+    try {
+      for (const p of novos) {
+        botaoExemplos.textContent = `Cadastrando ${feitos + 1} de ${novos.length}…`;
+        await api.criarProduto(p);
+        feitos += 1;
+      }
+      avisar(`${feitos} produtos de exemplo cadastrados.`);
+    } catch (e) {
+      if (e.status !== 401) {
+        const parcial = feitos ? `Cadastrei ${feitos} de ${novos.length}. ` : '';
+        const resto = feitos ? ' Cadastre o restante em “+ Novo produto”.' : ' Tente de novo.';
+        avisar(`${parcial}Não consegui cadastrar "${novos[feitos].nome}": ${e.message}${resto}`, 'erro');
+      }
+    }
+    ctx.recarregar();
+  };
+
   const editar = async (p) => {
     const salvou = await formulario({
       titulo: `Editar ${p.nome}`,
@@ -565,5 +599,13 @@ export async function adminEstoque(ctx) {
         h('caption', { class: 'sr-only' }, 'Produtos cadastrados'),
         h('thead', {}, h('tr', {}, ['Produto', 'Preço', 'Quantidade', 'Mínimo', 'Situação', 'Ações'].map((t, i) => h('th', { class: i > 0 && i < 4 ? 'num' : '' }, t)))),
         h('tbody', {}, linhas)))
-      : h('p', { class: 'vazio' }, 'Nenhum produto cadastrado ainda.'));
+      : vazioEstoque(exemplos));
+}
+
+function vazioEstoque(exemplos) {
+  const botao = h('button', { type: 'button', class: 'btn sec', id: 'exemplos', onclick: () => exemplos(botao) }, 'Cadastrar produtos de exemplo');
+  return h('div', { class: 'caixa vazio-admin' },
+    h('p', { class: 'vazio' }, 'Nenhum produto cadastrado ainda.'),
+    h('p', { class: 'dica' }, 'Cadastre um de cada vez em “+ Novo produto” ou comece com alguns de exemplo, ótimo para testar e apresentar.'),
+    botao);
 }

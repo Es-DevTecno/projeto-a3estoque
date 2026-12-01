@@ -51,3 +51,6 @@ jobs:
 
       - name: Teste do front (loja, carrinho, pedidos, Meus dados e admin)
         run: python testes/teste-front-mock.py
+
+      - name: Teste do configurar.py (chaves, .env e ids dos projetos)
+        run: python testes/teste-configurar.py

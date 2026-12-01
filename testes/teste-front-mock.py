@@ -403,6 +403,75 @@ def area_admin(t):
     page.context.close()
 
 
+def produtos_de_exemplo(t):
+    print("10b. Banco vazio: o ADMIN cadastra os produtos de exemplo pela tela")
+    exemplos = [
+        ("Notebook 15\"", 3499.9, 12, 5), ("Mouse sem fio", 89.9, 40, 10), ("Teclado mecânico", 249.9, 8, 10),
+        ("Monitor 24\" Full HD", 899, 15, 5), ("Headset USB", 199.9, 25, 5), ("Cabo HDMI 2 m", 29.9, 5, 5),
+    ]
+    guardados = estado.produtos
+    estado.produtos = []
+    try:
+        cliente = t.pagina()
+        t.entrar_ok(cliente, "cliente@a3.com")
+        verificar("cliente sem produtos só vê o aviso, sem atalho de cadastro",
+                  "Nenhum produto cadastrado" in t.texto(cliente, "#conteudo") and cliente.locator("text=Cadastrar produtos").count() == 0)
+        cliente.context.close()
+
+        page = t.pagina()
+        t.entrar_ok(page, "admin@a3.com")
+        t.ir(page, "#/")
+        page.wait_for_selector("a:has-text('Cadastrar produtos')")
+        verificar("ADMIN com a loja vazia ganha o atalho para cadastrar produtos", True)
+
+        t.ir(page, "#/admin/estoque")
+        page.wait_for_selector("#exemplos")
+        foto(page, "07-admin-estoque-vazio")
+
+        # falha no meio: a 4ª chamada do POST /produtos dá erro 500
+        chamadas = {"n": 0}
+
+        def falhar_a_quarta(route):
+            if route.request.method == "POST":
+                chamadas["n"] += 1
+                if chamadas["n"] == 4:
+                    route.fulfill(status=500, content_type="application/json",
+                                  headers={"access-control-allow-origin": "*"}, body='{"status":500,"erro":"Erro interno"}')
+                    return
+            route.continue_()
+
+        page.route(f"{t.api}/produtos", falhar_a_quarta)
+        page.click("#exemplos")
+        page.click("dialog button:text-is('Cadastrar')")
+        page.wait_for_selector("#avisos .aviso.erro")
+        aviso = t.texto(page, "#avisos")
+        verificar("erro no meio avisa quantos foram e qual falhou", "Cadastrei 3 de 6" in aviso and "Monitor" in aviso, aviso)
+        page.wait_for_function("document.querySelectorAll('tbody tr').length === 3")
+        verificar("os 3 primeiros ficaram gravados no servidor", [p["nome"] for p in estado.produtos] == [e[0] for e in exemplos[:3]])
+        page.unroute(f"{t.api}/produtos")
+
+        # tudo certo: banco vazio de novo e cadastro completo
+        estado.produtos = []
+        t.ir(page, "#/")
+        t.ir(page, "#/admin/estoque")
+        page.click("#exemplos")
+        page.click("dialog button:text-is('Cadastrar')")
+        page.wait_for_function("document.querySelectorAll('tbody tr').length === 6")
+        gravados = {p["nome"]: p for p in estado.produtos}
+        verificar("os 6 produtos de exemplo foram gravados com preço, saldo e mínimo",
+                  all(n in gravados and gravados[n]["preco"] == pr and gravados[n]["quantidade"] == q and gravados[n]["estoqueMinimo"] == m
+                      for n, pr, q, m in exemplos))
+        verificar("a tela mostra 2 em estoque baixo (teclado e cabo)", page.locator("tbody td.alerta").count() == 2)
+        t.ir(page, "#/")
+        page.wait_for_selector(".produto")
+        verificar("a vitrine lista os 6 e avisa 'Poucas unidades' em 2",
+                  page.locator(".produto").count() == 6 and page.locator(".produto", has_text="Poucas unidades").count() == 2)
+        foto(page, "08-vitrine-com-exemplos")
+        page.context.close()
+    finally:
+        estado.produtos = guardados
+
+
 def sessao_e_seguranca(t):
     print("11. Sessão e armazenamento")
     page = t.pagina()
@@ -523,6 +592,7 @@ def main():
         vitrine_e_carrinho(t)
         cadastro_e_meus_dados(t)
         area_admin(t)
+        produtos_de_exemplo(t)
         sessao_e_seguranca(t)
         xss_e_falhas(t)
         celular(t)

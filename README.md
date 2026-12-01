@@ -12,6 +12,13 @@ Trabalho A3 (UniRitter). Sistema de estoque e pedidos com 5 microsserviços Java
 
 Tecnologias: Java 21, Spring Boot 4.1.2, Spring Cloud Gateway, Firebase Admin SDK 9.9.0 (Authentication + Firestore), Maven, Docker.
 
+## Começo rápido (Docker)
+
+1. Crie os 3 projetos no Firebase (`a3-auth`, `a3-estoque`, `a3-pedidos`), ligue **E-mail/senha** no `a3-auth`, crie o Firestore nos 3 (veja o Passo 1) e baixe a chave de serviço de cada um (Configurações do projeto > Contas de serviço > Gerar nova chave privada). Pode deixar na pasta Downloads.
+2. Na raiz do projeto: `python configurar.py` (no Windows, se não achar o Python: `py configurar.py`). Ele acha as chaves, descobre o id real de cada projeto, gera o `TOKEN_INTERNO`, cria o `.env` e pergunta só a chave Web do Firebase e o seu e-mail de ADMIN. No fim, sobe tudo com `docker compose up --build`.
+3. Abra http://localhost:5500, crie a conta com o e-mail de ADMIN e entre.
+4. Em **Estoque**, clique em **Cadastrar produtos de exemplo** (ou **+ Novo produto**). Eles são gravados no Firestore pela API. Pelo terminal: `EMAIL=seu-email SENHA=sua-senha bash testes/popular-produtos.sh`.
+
 ## Requisitos do trabalho e onde estão
 
 | Requisito | Onde |
@@ -115,10 +122,10 @@ cd frontend && python3 -m http.server 5500
 ```
 Teste do front, no mesmo esquema (Chrome de verdade + gateway de mentirinha, sem Firebase):
 ```bash
-python3 testes/teste-front-mock.py                                   # 91 verificações
+python3 testes/teste-front-mock.py                                   # 98 verificações
 ```
-Cobre vitrine e busca, carrinho (limite pelo estoque, F5 mantém), login obrigatório para finalizar, erros 409/422/503, compra e cancelamento com estorno, proteção de telas por perfil, cadastro, LGPD, CRUD do ADMIN, renovação de token, sessão expirada, XSS, falha da API, celular (390 px) e gateway desligado.
-O CI roda os dois testes de navegador (job `dashboard`).
+Cobre vitrine e busca, produtos de exemplo (inclusive falha no meio do cadastro), carrinho (limite pelo estoque, F5 mantém), login obrigatório para finalizar, erros 409/422/503, compra e cancelamento com estorno, proteção de telas por perfil, cadastro, LGPD, CRUD do ADMIN, renovação de token, sessão expirada, XSS, falha da API, celular (390 px) e gateway desligado.
+O `configurar.py` também tem teste (`python3 testes/teste-configurar.py`, 15 verificações, com chaves falsas). O CI roda os três (job `dashboard`).
 
 **Teste de ponta a ponta:** `testes/teste-completo.sh` testa tudo pelo gateway (34 verificações): cadastro e login, ataques (token falso, header forjado, rota interna, `../`), concorrência (2 clientes na última unidade e 20 pedidos para 5 unidades: exatamente 5 confirmados), IDOR, cancelamento com devolução pelo worker e LGPD.
 
