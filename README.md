@@ -118,7 +118,7 @@ python3 testes/mock_gateway.py                                       # (opcional
 docker compose up --build
 
 # Opção 2: só o front, em qualquer servidor estático (o gateway já libera a porta 5500 no CORS)
-jwebserver -d frontend -p 5500        # jwebserver já vem no JDK 18+; abra http://localhost:5500
+cd frontend && jwebserver -p 5500    # jwebserver já vem no JDK 18+; abra http://localhost:5500
 ```
 Teste do front, no mesmo esquema (Chrome de verdade + gateway de mentirinha, sem Firebase):
 ```bash
