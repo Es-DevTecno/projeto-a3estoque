@@ -52,5 +52,17 @@ jobs:
       - name: Teste do front (loja, carrinho, pedidos, Meus dados e admin)
         run: python testes/teste-front-mock.py
 
-      - name: Teste do configurar.py (chaves, .env e ids dos projetos)
-        run: python testes/teste-configurar.py
+  # Configurar.java (chaves, .env e ids dos projetos), testado com chaves falsas.
+  configurar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Teste do Configurar.java
+        run: java testes/TesteConfigurar.java
