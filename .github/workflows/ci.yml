@@ -29,3 +29,22 @@ jobs:
 
       - name: Testes de ${{ matrix.servico }}
         run: mvn -B test
+
+  # Abre o dashboard em um navegador de verdade, com um gateway de mentirinha
+  # (testes/mock_gateway.py). Também não precisa de Firebase.
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar Playwright e o Chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Teste do dashboard
+        run: python testes/teste-dashboard.py
