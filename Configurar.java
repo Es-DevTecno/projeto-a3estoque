@@ -38,6 +38,7 @@ public class Configurar {
 
     static final Path RAIZ = Path.of("").toAbsolutePath();
     static final Path PASTA_CHAVES = RAIZ.resolve("chaves");
+    static final boolean NO_LINUX = System.getProperty("os.name", "").toLowerCase().contains("linux");
     static final Path ARQUIVO_ENV = RAIZ.resolve(".env");
     static final Path MODELO_ENV = RAIZ.resolve(".env.exemplo");
     static final BufferedReader TECLADO = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
@@ -186,10 +187,18 @@ public class Configurar {
         Files.createDirectories(PASTA_CHAVES);
         for (Map.Entry<String, Chave> e : escolhidas.entrySet()) {
             Path destino = PASTA_CHAVES.resolve(PROJETOS.get(e.getKey())[0]).toAbsolutePath().normalize();
-            if (e.getValue().caminho().equals(destino)) continue;
-            Files.move(e.getValue().caminho(), destino, StandardCopyOption.REPLACE_EXISTING); // move: não sobra chave solta em Downloads
-            apenasDono(destino);
+            if (!e.getValue().caminho().equals(destino)) {
+                Files.move(e.getValue().caminho(), destino, StandardCopyOption.REPLACE_EXISTING); // move: não sobra chave solta em Downloads
+            }
+            permissaoDaChave(destino);
         }
+        if (NO_LINUX) permissao(PASTA_CHAVES, "rwxr-xr-x");
+    }
+
+    // No Linux o Docker usa o disco de verdade: o container roda com outro usuário (uid 1001) e não lê um arquivo
+    // que só o seu usuário enxerga. Por isso a chave fica legível (644). No Mac e no Windows o Docker Desktop cuida disso.
+    static void permissaoDaChave(Path arquivo) {
+        permissao(arquivo, NO_LINUX ? "rw-r--r--" : "rw-------");
     }
 
     // ---------- .env ----------
@@ -236,8 +245,12 @@ public class Configurar {
     }
 
     static void apenasDono(Path arquivo) {
+        permissao(arquivo, "rw-------");
+    }
+
+    static void permissao(Path caminho, String posix) {
         try {
-            Files.setPosixFilePermissions(arquivo, PosixFilePermissions.fromString("rw-------"));
+            Files.setPosixFilePermissions(caminho, PosixFilePermissions.fromString(posix));
         } catch (UnsupportedOperationException | IOException ignorado) {
             // Windows não tem permissão POSIX: segue sem
         }
@@ -247,10 +260,16 @@ public class Configurar {
 
     static String problemaDoDocker() {
         try {
-            if (executar("docker", "compose", "version") != 0) return "O comando \"docker compose\" não funciona. Atualize o Docker Desktop.";
-            if (executar("docker", "info") != 0) return "O Docker está instalado mas desligado. Abra o Docker Desktop, espere ele ficar verde e rode de novo.";
+            if (executar("docker", "compose", "version") != 0) return NO_LINUX
+                    ? "O comando \"docker compose\" não funciona. Instale o plugin: sudo dnf install docker-compose-plugin (veja o README, seção Linux)."
+                    : "O comando \"docker compose\" não funciona. Atualize o Docker Desktop.";
+            if (executar("docker", "info") != 0) return NO_LINUX
+                    ? "O Docker não respondeu. Ligue com: sudo systemctl enable --now docker. Se disser \"permission denied\": sudo usermod -aG docker $USER, saia da sessão, entre de novo e rode outra vez."
+                    : "O Docker está instalado mas desligado. Abra o Docker Desktop, espere ele ficar verde e rode de novo.";
         } catch (IOException e) {
-            return "O Docker não está instalado. Instale o Docker Desktop (https://www.docker.com/products/docker-desktop) e abra ele.";
+            return NO_LINUX
+                    ? "O Docker não está instalado. Veja o README, seção \"No Linux (Fedora)\"."
+                    : "O Docker não está instalado. Instale o Docker Desktop (https://www.docker.com/products/docker-desktop) e abra ele.";
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return "Não consegui falar com o Docker. Abra o Docker Desktop e rode de novo.";
