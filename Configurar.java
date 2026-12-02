@@ -80,7 +80,7 @@ public class Configurar {
         System.out.println("\n== 2. Arquivo .env ==");
         Map<String, String> atual = lerEnv();
         if (apiKey == null) {
-            apiKey = perguntar("Chave de API da Web (Firebase > a3-auth > Configurações do projeto > Geral > Chave de API da Web)",
+            apiKey = perguntar("Chave de API da Web (console.cloud.google.com/apis/credentials, projeto a3-auth > Browser key > Exibir chave)",
                     atual.getOrDefault("FIREBASE_API_KEY", ""));
         }
         if (!apiKey.matches("AIza[0-9A-Za-z_\\-]{35}")) {

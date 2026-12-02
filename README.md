@@ -38,7 +38,7 @@ Tecnologias: Java 21, Spring Boot 4.1.2, Spring Cloud Gateway, Firebase Admin SD
 2. Em cada projeto: **Firestore Database > Criar banco de dados > modo de produção > local `southamerica-east1`**.
 3. Só no `a3-auth`: **Authentication > Começar > E-mail/senha > Ativar**.
 4. Em cada projeto: **Configurações do projeto (engrenagem) > Contas de serviço > Gerar nova chave privada**. Salve os 3 arquivos numa pasta FORA do projeto, ex.: `~/chaves-a3/a3-auth-key.json`, `a3-estoque-key.json`, `a3-pedidos-key.json`. **Nunca envie esses arquivos para o GitHub nem cole o conteúdo em chat.**
-5. No `a3-auth`: **Configurações do projeto > Geral > Chave de API da Web**. Copie (é o `FIREBASE_API_KEY`).
+5. A chave de API da Web (o `FIREBASE_API_KEY`): no Google Cloud, abra https://console.cloud.google.com/apis/credentials, escolha o projeto `a3-auth` no topo, clique em **Exibir chave** na linha **Browser key (auto created by Firebase)** e copie (começa com `AIza`). Se o Firebase tiver mostrado a chave em **Configurações do projeto > Geral**, é a mesma.
 6. Em cada projeto, **Firestore > Regras**: cole o conteúdo de `firestore.rules` e publique (bloqueia acesso direto de apps; só nossos serviços acessam).
 
 ## Passo 2: variáveis de ambiente

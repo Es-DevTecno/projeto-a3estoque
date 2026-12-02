@@ -247,7 +247,7 @@ Legenda: **[x] feito**, **[ ] falta**.
 - [x] Login e refresh token pela API do Firebase (Identity Toolkit)
 - [x] Papel ADMIN/CLIENTE dentro do token (custom claim)
 - [x] Bloqueio de força bruta (5 senhas erradas = 15 min)
-- [ ] Criar o projeto a3-auth no Firebase de verdade e ativar E-mail/Senha
+- [x] Criar o projeto a3-auth no Firebase de verdade e ativar E-mail/Senha
 
 ## M2: Estoque e concorrência
 
@@ -255,7 +255,7 @@ Legenda: **[x] feito**, **[ ] falta**.
 - [x] Entrada de mercadoria com histórico de movimentações
 - [x] Reserva de estoque com transação (runTransaction)
 - [x] Teste de concorrência: última unidade e 20 pedidos para 5 unidades
-- [ ] Criar o projeto a3-estoque e o Firestore em southamerica-east1
+- [x] Criar o projeto a3-estoque e o Firestore em southamerica-east1
 
 ## M3: Pedidos, mensageria e worker
 
@@ -263,7 +263,7 @@ Legenda: **[x] feito**, **[ ] falta**.
 - [x] Cancelamento de pedido com devolução do estoque
 - [x] Outbox: eventos gravados na mesma transação
 - [x] notificacao-worker com várias cópias e novas tentativas
-- [ ] Criar o projeto a3-pedidos e o Firestore em southamerica-east1
+- [x] Criar o projeto a3-pedidos e o Firestore em southamerica-east1
 
 ## M4: Gateway, Docker e escala
 
@@ -282,8 +282,8 @@ Legenda: **[x] feito**, **[ ] falta**.
 
 ## M6: Front e apresentação
 
-- [ ] Adaptar o ApiClient.js do front para o gateway Java
-- [ ] Telas de pedidos no front (comprar, meus pedidos, cancelar)
-- [ ] Configurar CORS_ORIGENS com o endereço do front
-- [ ] Revisar e juntar o Pull Request "Backend Java (Spring Boot)" na main
+- [x] Adaptar o ApiClient.js do front para o gateway Java
+- [x] Telas de pedidos no front (comprar, meus pedidos, cancelar)
+- [x] Configurar CORS_ORIGENS com o endereço do front
+- [x] Revisar e juntar o Pull Request "Backend Java (Spring Boot)" na main
 - [ ] Ensaiar a apresentação com o roteiro
