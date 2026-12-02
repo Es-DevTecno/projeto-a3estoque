@@ -18,13 +18,10 @@ import java.util.UUID;
 
 /*
  * Lê a coleção "eventos" dos 3 bancos a cada 2 segundos.
- *
- * Podem rodar várias cópias do worker ao mesmo tempo (escala horizontal). Para duas cópias
- * não processarem o mesmo evento, cada uma "pega" o evento com uma transação que muda o status
- * de PENDENTE para PROCESSANDO. Se as duas tentarem juntas, o Firestore deixa só uma ganhar.
- *
- * Se der erro, o evento volta para PENDENTE e espera 2s, 4s, 8s... Depois de 5 erros vai para ERRO.
- * Se uma cópia morrer no meio, depois de 30s o evento é liberado para outra cópia.
+ * Com várias cópias do worker, cada uma "pega" o evento numa transação (PENDENTE para PROCESSANDO),
+ * então só uma processa cada evento.
+ * Se der erro, o evento volta para PENDENTE e espera 2s, 4s, 8s...; depois de 5 erros vai para ERRO.
+ * Se uma cópia morrer no meio, o evento é liberado para outra depois de 30s.
  */
 @Service
 public class ProcessadorEventos {
