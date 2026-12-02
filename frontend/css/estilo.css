@@ -78,6 +78,22 @@ code { background: rgba(255, 255, 255, .12); border-radius: 6px; padding: 1px 6p
 .link-botao { background: none; border: none; color: rgba(255, 255, 255, .86); text-decoration: underline; font-size: 15px; cursor: pointer; padding: 7px 10px; border-radius: 999px; }
 .link-botao:hover { background: rgba(255, 255, 255, .14); color: #fff; }
 
+/* ícones do menu: desenhos de linha usados como máscara, então herdam a cor do texto */
+#menu a::before, #menu .link-botao::before {
+  content: ""; display: inline-block; width: 17px; height: 17px; margin-right: 7px; vertical-align: -3px;
+  background: currentColor; -webkit-mask: var(--icone) center / contain no-repeat; mask: var(--icone) center / contain no-repeat;
+}
+#menu .link-botao { text-decoration: none; }
+#menu a[href="#/"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E"); }
+#menu a[href="#/carrinho"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6 M9 20.5h.01 M18 20.5h.01'/%3E%3C/svg%3E"); }
+#menu a[href="#/pedidos"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8'/%3E%3C/svg%3E"); }
+#menu a[href="#/meus-dados"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E"); }
+#menu a[href="#/admin/estoque"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l9 5-9 5-9-5z M3 12l9 5 9-5 M3 17l9 5 9-5'/%3E%3C/svg%3E"); }
+#menu a[href="#/admin/pedidos"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v4H9z M7 5H5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2 M8 12h8 M8 16h6'/%3E%3C/svg%3E"); }
+#menu a[href="#/entrar"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4 M10 17l5-5-5-5 M15 12H3'/%3E%3C/svg%3E"); }
+#menu a[href="#/cadastro"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M2 21a8 8 0 0 1 16 0 M19 8v6 M16 11h6'/%3E%3C/svg%3E"); }
+#menu .link-botao { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9'/%3E%3C/svg%3E"); }
+
 main { max-width: 1200px; margin: 28px auto; padding: 0 20px; }
 main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteúdo só para leitores de tela */
 .carregando, .vazio { color: var(--cinza); text-align: center; padding: 30px 0; }
