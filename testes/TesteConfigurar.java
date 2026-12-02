@@ -89,6 +89,10 @@ public class TesteConfigurar {
             verificar("o CORS do exemplo é mantido", env.getOrDefault("CORS_ORIGENS", "").contains("5500"));
             verificar("as 3 chaves vão para chaves/ com o nome certo",
                     nomes(proj.resolve("chaves")).equals(List.of("a3-auth-key.json", "a3-estoque-key.json", "a3-pedidos-key.json")));
+            if (System.getProperty("os.name").toLowerCase().contains("linux")) {
+                verificar("no Linux a chave fica legível para o container (usuário 1001 do Docker)",
+                        Files.getPosixFilePermissions(proj.resolve("chaves/a3-auth-key.json")).contains(java.nio.file.attribute.PosixFilePermission.OTHERS_READ));
+            }
             verificar("as chaves saem da pasta Downloads (não sobra cópia solta)",
                     nomes(dl).stream().noneMatch(n -> n.startsWith("a3-") && n.contains("firebase-adminsdk")));
             verificar("chave de outro projeto e JSON qualquer ficam quietos no lugar",

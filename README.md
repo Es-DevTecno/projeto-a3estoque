@@ -19,6 +19,20 @@ Tecnologias: Java 21, Spring Boot 4.1.2, Spring Cloud Gateway, Firebase Admin SD
 3. Abra http://localhost:5500, crie a conta com o e-mail de ADMIN e entre.
 4. Em **Estoque**, clique em **Cadastrar produtos de exemplo** (ou **+ Novo produto**). Eles são gravados no Firestore pela API. Pelo terminal: `EMAIL=seu-email SENHA=sua-senha bash testes/popular-produtos.sh`.
 
+### No Linux (Fedora)
+
+No Linux não existe Docker Desktop; usa-se o Docker Engine. Uma vez só:
+
+```bash
+sudo dnf install -y java-21-openjdk-devel dnf-plugins-core
+sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
+sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER      # depois saia da sessão e entre de novo
+```
+
+Depois é igual: `java Configurar.java`. O `docker-compose.yml` usa `:z` no volume das chaves (o SELinux do Fedora exige) e o `Configurar.java` deixa as chaves legíveis para o container (no Linux ele roda com outro usuário). Em Fedora mais antigo (até a 40), troque `dnf config-manager addrepo --from-repofile=URL` por `dnf config-manager --add-repo URL`.
+
 ## Requisitos do trabalho e onde estão
 
 | Requisito | Onde |
