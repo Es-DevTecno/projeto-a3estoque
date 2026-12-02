@@ -31,28 +31,48 @@ function irPara(destino) {
 function atualizarMenu() {
   const caminho = caminhoAtual();
   const link = (destino, texto, ...extra) =>
-    h('a', { href: destino, 'aria-current': caminho === destino.slice(1) ? 'page' : false }, texto, extra);
+    h('a', { href: destino, title: texto, 'aria-current': caminho === destino.slice(1) ? 'page' : false }, texto, extra);
+  const secao = (texto) => h('p', { class: 'menu-secao' }, texto);
 
   const unidades = estado.unidades();
   const itens = [
+    secao('Principal'),
     link('#/', 'Loja'),
     link('#/carrinho', 'Carrinho', unidades ? h('span', { class: 'contador', id: 'contador-carrinho' }, String(unidades)) : null),
   ];
   if (estado.usuario) itens.push(link('#/pedidos', 'Meus pedidos'), link('#/meus-dados', 'Meus dados'));
   if (estado.usuario?.papel === 'ADMIN') {
-    itens.push(link('#/admin/estoque', 'Estoque'), link('#/admin/pedidos', 'Todos os pedidos'));
+    itens.push(secao('Administração'), link('#/admin/estoque', 'Estoque'), link('#/admin/pedidos', 'Todos os pedidos'));
   }
 
   const conta = estado.usuario
     ? [
-      h('span', { class: 'usuario', id: 'usuario-logado' },
-        estado.usuario.nome, estado.usuario.papel === 'ADMIN' ? h('span', { class: 'emblema admin' }, 'ADMIN') : null),
+      h('div', { class: 'perfil' },
+        h('span', { class: 'avatar', 'aria-hidden': 'true' }, (estado.usuario.nome || '?').trim().charAt(0).toUpperCase()),
+        h('span', { class: 'perfil-texto' },
+          h('span', { class: 'usuario', id: 'usuario-logado' },
+            estado.usuario.nome, estado.usuario.papel === 'ADMIN' ? h('span', { class: 'emblema admin' }, 'ADMIN') : null),
+          h('small', { class: 'perfil-email' }, estado.usuario.email || ''))),
       h('button', { type: 'button', class: 'link-botao', onclick: sair }, 'Sair'),
     ]
     : [link('#/entrar', 'Entrar'), link('#/cadastro', 'Criar conta')];
 
   menu.replaceChildren(h('div', { class: 'menu-links' }, itens), h('div', { class: 'menu-conta' }, conta));
 }
+
+// Menu lateral (telas largas): o botão recolhe para só os ícones e lembra a escolha.
+const botaoMenu = document.getElementById('menu-alternar');
+function recolherMenu(recolhido) {
+  document.body.classList.toggle('menu-recolhido', recolhido);
+  botaoMenu.setAttribute('aria-expanded', String(!recolhido));
+  botaoMenu.setAttribute('aria-label', recolhido ? 'Abrir o menu' : 'Recolher o menu');
+}
+try { recolherMenu(localStorage.getItem('a3-menu-recolhido') === '1'); } catch { /* sem armazenamento: começa aberto */ }
+botaoMenu.addEventListener('click', () => {
+  const recolhido = !document.body.classList.contains('menu-recolhido');
+  recolherMenu(recolhido);
+  try { localStorage.setItem('a3-menu-recolhido', recolhido ? '1' : '0'); } catch { /* tudo bem */ }
+});
 
 async function sair() {
   await api.sair();                  // desloga a conta em todos os aparelhos
