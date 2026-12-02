@@ -58,7 +58,7 @@ code { background: rgba(255, 255, 255, .12); border-radius: 6px; padding: 1px 6p
   box-shadow: var(--sombra);
 }
 
-/* topo: pílula flutuante de vidro, centralizada */
+/* topo: pílula flutuante de vidro, centralizada (celular e telas estreitas) */
 .topo { position: sticky; top: 12px; z-index: 20; padding: 0 12px; margin-top: 12px; }
 .topo-dentro {
   width: fit-content; max-width: 100%; margin: 0 auto; padding: 8px 12px 8px 20px; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center;
@@ -67,13 +67,16 @@ code { background: rgba(255, 255, 255, .12); border-radius: 6px; padding: 1px 6p
   border: 1px solid var(--borda); border-radius: 34px;
   box-shadow: 0 14px 38px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .22);
 }
-.marca { color: #fff; font-weight: 700; font-size: 19px; letter-spacing: -.01em; text-decoration: none; }
+.marca { display: inline-flex; align-items: center; gap: 7px; color: #fff; font-weight: 700; font-size: 19px; letter-spacing: -.01em; text-decoration: none; }
+.marca-logo { font-size: 18px; }
+.marca small, .menu-alternar, .menu-secao, .avatar, .perfil-email { display: none; }
 #menu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
 .menu-links, .menu-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
 #menu a { color: rgba(255, 255, 255, .86); text-decoration: none; padding: 7px 13px; border-radius: 999px; transition: background .2s, color .2s; }
 #menu a:hover, #menu a:focus-visible { background: rgba(255, 255, 255, .14); color: #fff; }
 #menu a[aria-current="page"] { background: rgba(255, 255, 255, .2); color: #fff; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
 .contador { background: var(--laranja); color: #fff; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; margin-left: 6px; }
+.perfil, .perfil-texto { display: inline-flex; align-items: center; gap: 8px; }
 .usuario { display: inline-flex; gap: 8px; align-items: center; padding: 0 6px; }
 .link-botao { background: none; border: none; color: rgba(255, 255, 255, .86); text-decoration: underline; font-size: 15px; cursor: pointer; padding: 7px 10px; border-radius: 999px; }
 .link-botao:hover { background: rgba(255, 255, 255, .14); color: #fff; }
@@ -235,6 +238,81 @@ dialog::backdrop { background: rgba(4, 8, 16, .5); -webkit-backdrop-filter: blur
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   .btn:hover { transform: none; }
+}
+
+/* ---------- barra lateral de vidro (telas largas) ----------
+   Painel alto à esquerda, com seções, ícones, selo de contagem e o item ativo em pílula de vidro.
+   Recolhido (body.menu-recolhido) vira uma coluna só de ícones; o texto some porque cada item
+   corta o que passa da largura. */
+@media (min-width: 900px) {
+  body { padding-left: 304px; transition: padding-left .3s ease; }
+  body.menu-recolhido { padding-left: 112px; }
+  .avisos { margin-top: 24px; }
+
+  .topo { position: fixed; z-index: 30; top: 16px; bottom: 16px; left: 16px; width: 272px; margin: 0; padding: 0; transition: width .3s ease; }
+  body.menu-recolhido .topo { width: 76px; }
+  .topo-dentro {
+    position: relative; width: 100%; height: 100%; margin: 0; padding: 18px 16px 16px; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px;
+    border-radius: 36px;
+    background: var(--reflexo), linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(255, 150, 60, .16)), var(--vidro-escuro);
+    -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+    border-color: rgba(255, 255, 255, .24);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .04);
+  }
+
+  .marca { gap: 12px; padding: 0; overflow: hidden; white-space: nowrap; }
+  .marca-logo {
+    flex: none; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 22px;
+    background: linear-gradient(135deg, var(--laranja-claro), #ff5f00);
+    box-shadow: 0 6px 16px rgba(255, 121, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .55);
+  }
+  .marca-texto { display: flex; flex-direction: column; line-height: 1.15; }
+  .marca-texto strong { font-size: 17px; }
+  .marca small { display: block; font-size: 12px; font-weight: 400; color: var(--cinza); }
+
+  .menu-alternar {
+    display: grid; place-items: center; position: absolute; top: 25px; right: -14px; width: 28px; height: 28px; padding: 0;
+    border: 1px solid rgba(255, 255, 255, .7); border-radius: 50%; cursor: pointer; color: #1a2230;
+    background: rgba(255, 255, 255, .92); box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+  }
+  .menu-alternar::before { content: ""; width: 7px; height: 7px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(1px) rotate(45deg); transition: transform .3s ease; }
+  body.menu-recolhido .menu-alternar::before { transform: translateX(-1px) rotate(225deg); }
+
+  #menu { flex: 1; min-height: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; gap: 14px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  #menu::-webkit-scrollbar { display: none; }
+  .menu-links, .menu-conta { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; }
+
+  .menu-secao { display: block; margin: 12px 0 2px; padding: 0 14px; overflow: hidden; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cinza); }
+  body.menu-recolhido .menu-secao { font-size: 0; height: 1px; padding: 0; margin: 10px 12px; background: rgba(255, 255, 255, .3); }
+
+  #menu a, #menu .link-botao {
+    position: relative; display: flex; align-items: center; width: 100%; height: 46px; padding: 0 0 0 11px; overflow: hidden; white-space: nowrap;
+    border: 1px solid transparent; border-radius: 999px; font-size: 15px; text-align: left; text-decoration: none;
+    color: rgba(255, 255, 255, .88); background: none; transition: background .2s, border-color .2s, box-shadow .2s, color .2s;
+  }
+  #menu a::before, #menu .link-botao::before { flex: none; width: 20px; height: 20px; margin-right: 14px; vertical-align: initial; }
+  #menu a:hover, #menu .link-botao:hover { background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .12); color: #fff; }
+  /* item ativo: lente de vidro, mais clara que o painel, com borda e brilho no topo */
+  #menu a[aria-current="page"] {
+    font-weight: 600; color: #fff; border-color: rgba(255, 255, 255, .6);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .1) 70%, rgba(255, 255, 255, .16));
+    -webkit-backdrop-filter: blur(8px) saturate(160%); backdrop-filter: blur(8px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -10px 16px rgba(255, 255, 255, .05), 0 8px 22px rgba(0, 0, 0, .28);
+  }
+
+  /* selo do carrinho: à direita com o menu aberto, sobre o canto do ícone com o menu recolhido */
+  .contador { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); margin: 0; min-width: 24px; text-align: center; }
+  body.menu-recolhido .contador { right: auto; left: 26px; top: 8px; transform: none; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+
+  .perfil { display: flex; gap: 12px; padding: 6px 6px 6px 5px; overflow: hidden; border-radius: 26px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .15); }
+  .avatar {
+    flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 700; font-size: 14px; color: #fff;
+    background: linear-gradient(135deg, var(--laranja-claro), #ff5f00); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  .perfil-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; white-space: nowrap; }
+  .usuario { padding: 0; font-weight: 600; font-size: 14px; }
+  .perfil-email { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--cinza); }
+  .perfil-email:empty { display: none; }
 }
 
 @media (max-width: 700px) {
