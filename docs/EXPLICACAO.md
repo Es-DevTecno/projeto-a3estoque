@@ -224,7 +224,7 @@ CRUD comum. `entrada` usa transação (soma na quantidade e grava a movimentaç�
 4. **Validação:** se qualquer produto não tiver quantidade, lança `EstoqueInsuficienteException` (409) e **nada** é salvo.
 5. **Escritas:** para cada produto, `quantidade - pedido`, grava a movimentação `SAIDA`, e se ficou no mínimo ou abaixo grava o evento `ESTOQUE_BAIXO`. Calcula o total com o **preço do banco**. Cria a reserva e o evento `ESTOQUE_RESERVADO`.
 
-Exemplo da última unidade: Ana e Bia leem `quantidade = 1`. As duas tentam salvar `0`. O Firestore aceita a primeira (Ana). A da Bia é descartada porque o documento mudou depois que ela leu; a transação dela roda de novo, agora lê `0`, e ela recebe 409.
+Exemplo da última unidade: Ana e Bia leem `quantidade = 1`. As duas tentam salvar `0`. O Firestore trata as duas como se rodassem uma depois da outra: uma delas é adiada ou abortada pela disputa pelo mesmo produto (com travas, no modo pessimista, que é o padrão do Firestore Standard; ou descartada na hora de salvar, no modo otimista) e a biblioteca roda a transação dela de novo. Na segunda vez a Bia lê `0` e recebe 409.
 
 `liberar`: se a reserva não existe ainda, cria uma marca `CANCELADA` (se a reserva chegar atrasada, ela vê a marca e não baixa). Se está `RESERVADA`, devolve cada item, grava `ESTORNO`, muda para `LIBERADA` e grava `ESTOQUE_LIBERADO`. Se já foi liberada, não faz nada.
 

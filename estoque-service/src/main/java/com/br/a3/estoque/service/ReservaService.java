@@ -28,8 +28,10 @@ import java.util.Map;
 /*
  * Concorrência: dois clientes compram a última unidade ao mesmo tempo.
  * Sem proteção, os dois leem quantidade = 1 e gravam 0, e uma unidade seria vendida duas vezes.
- * Com runTransaction, o Firestore confere na hora de salvar se alguém alterou os documentos.
- * Se alterou, a transação roda de novo com os dados novos: o segundo lê 0 e recebe 409.
+ * Com runTransaction, o Firestore trata as duas como se rodassem uma depois da outra. Conforme o modo de
+ * concorrência do banco, uma é adiada por trava (pessimista, padrão do Firestore Standard) ou descartada na hora
+ * de salvar porque o documento mudou (otimista). Nos dois casos a biblioteca roda a transação de novo:
+ * o segundo lê 0 e recebe 409.
  */
 @Service
 public class ReservaService {
