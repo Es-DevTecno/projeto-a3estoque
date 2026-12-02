@@ -25,13 +25,12 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 /*
- * Como um pedido é criado:
- * 1. salva o pedido como PENDENTE;
- * 2. pede para o estoque-service reservar os itens (lá fica a transação que resolve a concorrência);
- * 3. se reservou: CONFIRMADO. Se faltou estoque: REJEITADO.
- *    Se o estoque não respondeu: FALHOU, e o evento PEDIDO_FALHOU faz o worker devolver
- *    a reserva caso ela tenha chegado a acontecer.
- * Toda mudança de status salva um evento junto, na mesma transação.
+ * Criação do pedido:
+ * 1. salva como PENDENTE;
+ * 2. pede ao estoque-service para reservar os itens (a transação fica lá);
+ * 3. reservou: CONFIRMADO. Faltou estoque: REJEITADO. Estoque não respondeu: FALHOU, e o evento
+ *    PEDIDO_FALHOU faz o worker devolver a reserva, se ela tiver acontecido.
+ * Cada mudança de status salva um evento na mesma transação.
  */
 @Service
 public class PedidoService {

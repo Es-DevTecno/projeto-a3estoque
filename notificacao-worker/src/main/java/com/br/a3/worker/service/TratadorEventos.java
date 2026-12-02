@@ -6,9 +6,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-// O que fazer com cada tipo de evento.
-// Tudo aqui pode rodar 2 vezes sem estragar nada (idempotente), porque se o worker cair no meio,
-// o evento é processado de novo.
+// Ação de cada tipo de evento. Tudo é idempotente: se o worker cair no meio,
+// o evento roda de novo sem estragar nada.
 @Service
 public class TratadorEventos {
 

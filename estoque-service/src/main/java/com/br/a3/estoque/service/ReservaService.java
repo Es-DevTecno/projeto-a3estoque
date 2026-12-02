@@ -26,19 +26,15 @@ import java.util.List;
 import java.util.Map;
 
 /*
- * CONCORRÊNCIA
- * Problema: dois clientes compram a última unidade ao mesmo tempo. Os dois leem "quantidade = 1"
- * e os dois gravam "0". O sistema venderia 2 unidades, mas só tinha 1.
- *
- * Solução: runTransaction do Firestore. Ele lê os documentos e, na hora de salvar, confere se
- * alguém alterou algum deles nesse meio tempo. Se alterou, desfaz tudo e roda a transação de novo
- * com os dados atualizados. Na segunda vez o perdedor lê "quantidade = 0" e recebe erro 409.
+ * Concorrência: dois clientes compram a última unidade ao mesmo tempo.
+ * Sem proteção, os dois leem quantidade = 1 e gravam 0, e uma unidade seria vendida duas vezes.
+ * Com runTransaction, o Firestore confere na hora de salvar se alguém alterou os documentos.
+ * Se alterou, a transação roda de novo com os dados novos: o segundo lê 0 e recebe 409.
  */
 @Service
 public class ReservaService {
 
-    // Com muita gente comprando o mesmo produto, a transação pode precisar repetir várias vezes.
-    // O padrão do Firestore é 5 tentativas; aqui deixamos 25.
+    // Com muita disputa pelo mesmo produto a transação repete. O padrão são 5 tentativas; aqui, 25.
     private static final TransactionOptions OPCOES = TransactionOptions.createReadWriteOptionsBuilder()
             .setNumberOfAttempts(25)
             .build();
@@ -141,8 +137,8 @@ public class ReservaService {
         return Transacao.executar(firestore.runTransaction(transacao -> {
             DocumentSnapshot documento = transacao.get(reservaRef).get();
             if (!documento.exists()) {
-                // A reserva ainda não chegou (ou nunca vai chegar). Deixamos uma marca "CANCELADA":
-                // se a reserva chegar atrasada, ela vê a marca e não baixa o estoque.
+                // A reserva ainda não chegou: grava a marca CANCELADA,
+                // para ela não baixar o estoque se chegar atrasada.
                 Reserva marca = new Reserva();
                 marca.setPedidoId(pedidoId);
                 marca.setStatus("CANCELADA");

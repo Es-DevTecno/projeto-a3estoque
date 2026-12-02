@@ -20,11 +20,11 @@ import reactor.core.scheduler.Schedulers;
 import java.nio.charset.StandardCharsets;
 
 /*
- * Filtro que roda em TODA requisição que chega no gateway:
+ * Roda em toda requisição que chega no gateway:
  * 1. bloqueia /interno (rotas só entre serviços) e corpo maior que 64 KB;
  * 2. limita requisições por IP (300/min no geral, 20/min no login e cadastro);
  * 3. apaga os headers X-User-* e X-Internal-Token que vierem de fora
- *    (senão alguém mandaria "X-User-Role: ADMIN" e viraria admin);
+ *    (senão qualquer um mandaria X-User-Role: ADMIN);
  * 4. nas rotas protegidas, confere o token JWT do Firebase;
  * 5. repassa para o serviço quem é o usuário (X-User-Id e X-User-Role) e o token interno.
  */
