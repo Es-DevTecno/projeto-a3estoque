@@ -26,8 +26,8 @@ function guardarRefresh(token) {
 }
 
 function mensagemPadrao(status) {
-  if (status === 429) return 'Muitas requisições. Espere um minuto e tente de novo.';
-  if (status === 413) return 'Os dados enviados são grandes demais.';
+  if (status === 429) return 'Você fez muitas ações em pouco tempo. Espere um minuto e tente de novo.';
+  if (status === 413) return 'Os dados enviados são grandes demais. Tente enviar menos informação.';
   if (status >= 502) return 'Serviço temporariamente indisponível. Tente de novo em instantes.';
   return `Erro ${status}`;
 }
@@ -56,8 +56,8 @@ export class ApiClient {
       });
     } catch (e) {
       throw new ErroApi(0, e.name === 'TimeoutError'
-        ? 'O servidor demorou para responder.'
-        : `Não foi possível conectar ao gateway (${this.base}). Ele está rodando?`);
+        ? 'O servidor demorou demais para responder. Tente de novo.'
+        : `Não consegui falar com o servidor (${this.base}). Confira se o sistema está ligado.`);
     }
     if (resposta.status === 204) return null;
     const dados = await resposta.json().catch(() => ({}));

@@ -574,7 +574,7 @@ def gateway_fora(t, gateway):
     gateway.server_close()
     page.click("text=Atualizar")
     page.wait_for_selector("text=Não deu para carregar")
-    verificar("avisa que não conectou, com o endereço", "conectar" in t.texto(page, "#conteudo"))
+    verificar("avisa que não conseguiu falar com o servidor, com o endereço", "falar com o servidor" in t.texto(page, "#conteudo") and "127.0.0.1" in t.texto(page, "#conteudo"))
     verificar("e a página continua utilizável (menu ativo)", page.locator("#menu a").count() >= 2)
     page.context.close()
 

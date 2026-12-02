@@ -71,7 +71,7 @@ const mensagemTela = (titulo, texto, ...extra) =>
 function telaErro(e) {
   return h('section', { class: 'caixa estreita' },
     h('h1', {}, 'Não deu para carregar'),
-    h('p', { class: 'erro-form', role: 'alert' }, e.message || 'Erro inesperado.'),
+    h('p', { class: 'erro-form', role: 'alert' }, e.message || 'Algo deu errado. Tente de novo.'),
     h('button', { type: 'button', class: 'btn', onclick: () => navegar({ foco: false }) }, 'Tentar de novo'));
 }
 
@@ -87,7 +87,7 @@ async function navegar({ foco = true } = {}) {
   atualizarMenu();
 
   if (!rota) {
-    raiz.replaceChildren(mensagemTela('Página não encontrada', 'Esse endereço não existe.', h('a', { class: 'btn', href: '#/' }, 'Voltar para a loja')));
+    raiz.replaceChildren(mensagemTela('Página não encontrada', 'Não encontramos essa página.', h('a', { class: 'btn', href: '#/' }, 'Voltar para a loja')));
     pronto(caminho);
     return;
   }
@@ -102,7 +102,7 @@ async function navegar({ foco = true } = {}) {
     return;
   }
   if (rota.admin && estado.usuario.papel !== 'ADMIN') {
-    raiz.replaceChildren(mensagemTela('Acesso restrito', 'Esta área é só para administradores.', h('a', { class: 'btn', href: '#/' }, 'Voltar para a loja')));
+    raiz.replaceChildren(mensagemTela('Acesso restrito', 'Esta área é só para quem administra a loja.', h('a', { class: 'btn', href: '#/' }, 'Voltar para a loja')));
     pronto(caminho);
     return;
   }

@@ -11,7 +11,7 @@ O sistema é uma loja simples. O **administrador** cadastra produtos e dá entra
 O backend é dividido em **5 microsserviços**. Cada um é um projeto Spring Boot separado, com seu próprio `pom.xml`, sua própria porta e (quando tem banco) seu próprio projeto Firebase.
 
 ```
-                       Front (Quasar)
+                       Front (HTML + JS)
                              |
                              v
                    +-------------------+
