@@ -45,7 +45,7 @@ export function entrar(ctx) {
     ev.preventDefault();
     erro.hidden = true;
     if (!email.entrada.value.trim() || !senha.entrada.value) {
-      mostrarErro(erro, 'Informe e-mail e senha.');
+      mostrarErro(erro, 'Digite seu e-mail e sua senha.');
       return;
     }
     botao.disabled = true;
@@ -103,7 +103,7 @@ export function cadastro(ctx) {
     };
     // O gateway valida de novo; aqui é só para responder rápido.
     if (dados.nome.length < 2 || dados.nome.length > 100) return mostrarErro(erro, 'O nome precisa ter de 2 a 100 caracteres.');
-    if (!/^\S+@\S+\.\S+$/.test(dados.email)) return mostrarErro(erro, 'Informe um e-mail válido.');
+    if (!/^\S+@\S+\.\S+$/.test(dados.email)) return mostrarErro(erro, 'Esse e-mail não parece válido. Confira se digitou certo.');
     if (dados.senha.length < 8 || dados.senha.length > 128) return mostrarErro(erro, 'A senha precisa ter de 8 a 128 caracteres.');
     if (!/[A-Za-z]/.test(dados.senha) || !/[0-9]/.test(dados.senha)) return mostrarErro(erro, 'A senha precisa ter letras e números.');
     if (!dados.aceiteTermos) return mostrarErro(erro, 'É preciso aceitar os termos de uso e a política de privacidade.');
@@ -145,7 +145,7 @@ function cartaoProduto(p, ctx) {
   const botao = h('button', { type: 'button', class: 'btn', disabled: esgotado }, 'Adicionar ao carrinho');
   botao.addEventListener('click', () => {
     const n = inteiro(quantidade.value, 1, 100);
-    if (n === null) return avisar('Informe uma quantidade de 1 a 100.', 'erro');
+    if (n === null) return avisar('Escolha entre 1 e 100 unidades.', 'erro');
     const r = estado.adicionar(p, n);
     if (!r.ok) return avisar(r.motivo, 'erro');
     ctx.sessaoMudou();
@@ -204,7 +204,7 @@ export function carrinho(ctx) {
     });
     quantidade.addEventListener('change', () => {
       const n = inteiro(quantidade.value, 1, 100);
-      if (n === null) { avisar('Informe uma quantidade de 1 a 100.', 'erro'); quantidade.value = item.quantidade; return; }
+      if (n === null) { avisar('Escolha entre 1 e 100 unidades.', 'erro'); quantidade.value = item.quantidade; return; }
       estado.alterar(item.produtoId, n);
       ctx.sessaoMudou();
       ctx.recarregar();
@@ -436,18 +436,18 @@ export async function meusDados(ctx) {
 // ====================================================================
 function lerProduto(v, { comQuantidade }) {
   const nome = v.nome.trim();
-  if (!nome || nome.length > 120) throw new Error('Informe o nome (até 120 caracteres).');
+  if (!nome || nome.length > 120) throw new Error('Dê um nome ao produto (até 120 caracteres).');
   if (v.descricao.length > 500) throw new Error('A descrição pode ter até 500 caracteres.');
   const preco = Number(v.preco);
   if (v.preco.trim() === '' || !Number.isFinite(preco) || preco < 0 || preco > 1000000) {
-    throw new Error('Informe um preço entre 0 e 1.000.000.');
+    throw new Error('O preço precisa estar entre 0 e 1.000.000.');
   }
   const minimo = inteiro(v.estoqueMinimo, 0, 1000000);
-  if (minimo === null) throw new Error('O estoque mínimo deve ser um inteiro não negativo.');
+  if (minimo === null) throw new Error('O estoque mínimo precisa ser um número inteiro, zero ou maior.');
   const corpo = { nome, descricao: v.descricao.trim() || undefined, preco, estoqueMinimo: minimo };
   if (comQuantidade) {
     const inicial = inteiro(v.quantidadeInicial, 0, 1000000);
-    if (inicial === null) throw new Error('A quantidade inicial deve ser um inteiro não negativo.');
+    if (inicial === null) throw new Error('A quantidade inicial precisa ser um número inteiro, zero ou maior.');
     corpo.quantidadeInicial = inicial;
   }
   return corpo;
@@ -487,7 +487,7 @@ export async function adminEstoque(ctx) {
     if (!novos.length) { avisar('Os produtos de exemplo já estão cadastrados.', 'info'); return; }
     const ok = await confirmar({
       titulo: 'Cadastrar produtos de exemplo?',
-      texto: `Vão ser gravados ${novos.length} produtos no banco (${novos.map((p) => p.nome).join(', ')}). Você pode editar ou remover depois.`,
+      texto: `Vamos cadastrar ${novos.length} ${novos.length === 1 ? 'produto' : 'produtos'} para você começar: ${novos.map((p) => p.nome).join(', ')}. Depois você pode editar ou remover qualquer um.`,
       botao: 'Cadastrar',
     });
     if (!ok) return;
@@ -527,7 +527,7 @@ export async function adminEstoque(ctx) {
       botao: 'Registrar entrada',
       enviar: async (v) => {
         const n = inteiro(v.quantidade, 1, 1000000);
-        if (n === null) throw new Error('Informe uma quantidade de 1 a 1.000.000.');
+        if (n === null) throw new Error('Escolha uma quantidade entre 1 e 1.000.000.');
         await api.entrada(p.id, n);
       },
     });
