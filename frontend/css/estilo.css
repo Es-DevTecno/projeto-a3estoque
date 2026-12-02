@@ -1,78 +1,82 @@
-/* Visual de vidro (estilo "Liquid Glass" da Apple): superfícies translúcidas com desfoque sobre um fundo colorido.
-   Mantém o azul-marinho e o laranja do dashboard. O vidro só fica translúcido se o navegador suportar
-   backdrop-filter; sem isso, ou com "reduzir transparência" ligado no sistema, as superfícies ficam opacas. */
+/* Visual de vidro escuro (estilo Liquid Glass da Apple): painéis translúcidos com desfoque sobre um fundo de fim de tarde.
+   O fundo é só CSS (degradês), então não precisa de imagem. Sem suporte a backdrop-filter, ou com "reduzir
+   transparência" ligado no sistema, os painéis ficam opacos. */
 :root {
-  --azul: #173454;
+  color-scheme: dark;
+  --texto: #f4f6fa;
+  --cinza: rgba(244, 246, 250, .7);
   --laranja: #ff7900;
   --laranja-claro: #ff9a3d;
   --laranja-escuro: #e66d00;
-  --cinza: #4b5b70;
-  --verde: #15803d;
-  --vermelho: #b91c1c;
+  --verde: #6ee7a0;
+  --vermelho: #ff8f8f;
+  --amarelo: #ffc27a;
 
   /* vidro */
-  --vidro: rgba(255, 255, 255, .64);
-  --vidro-forte: rgba(255, 255, 255, .78);
-  --vidro-fraco: rgba(255, 255, 255, .5);
-  --vidro-escuro: rgba(16, 42, 76, .8);
-  --brilho-borda: rgba(255, 255, 255, .72);
-  --borda: rgba(23, 52, 84, .16);
-  --desfoque: blur(22px) saturate(180%);
-  --sombra: 0 10px 32px rgba(23, 52, 84, .14), inset 0 1px 0 rgba(255, 255, 255, .9);
-  --raio-card: 22px;
+  --vidro: rgba(18, 24, 34, .5);
+  --vidro-forte: rgba(22, 28, 40, .72);
+  --vidro-claro: rgba(255, 255, 255, .12);
+  --vidro-escuro: rgba(14, 20, 30, .58);
+  --brilho: rgba(255, 255, 255, .2);
+  --borda: rgba(255, 255, 255, .18);
+  --desfoque: blur(26px) saturate(150%);
+  --sombra: 0 14px 40px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .16);
+  --reflexo: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 42%);
+  --raio-card: 24px;
   --raio-campo: 14px;
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; min-height: 100vh; color: var(--azul); line-height: 1.45;
+  margin: 0; min-height: 100vh; color: var(--texto); line-height: 1.45;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: #e8eff8;
+  background: #1c2b40;
 }
-/* o fundo colorido é o que o vidro "vê" por trás; fica fixo para o desfoque ser sempre parecido */
+/* o que o vidro "enxerga" por trás: luz de uma janela grande ao entardecer, com os caixilhos desfocados */
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1;
+  content: ""; position: fixed; inset: -24px; z-index: -1; filter: blur(3px);
   background:
-    radial-gradient(640px 520px at 92% 4%, rgba(255, 121, 0, .38), transparent 70%),
-    radial-gradient(760px 620px at 4% 92%, rgba(40, 110, 220, .34), transparent 70%),
-    radial-gradient(520px 420px at 55% 46%, rgba(90, 200, 250, .26), transparent 70%),
-    linear-gradient(160deg, #f4f8fd, #dbe7f6);
+    repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - 5px), rgba(8, 12, 20, .5) calc(25% - 5px), rgba(8, 12, 20, .5) 25%),
+    radial-gradient(560px 420px at 76% 30%, rgba(255, 196, 130, .62), transparent 70%),
+    radial-gradient(760px 540px at 8% 84%, rgba(255, 121, 0, .34), transparent 70%),
+    radial-gradient(680px 520px at 46% 0%, rgba(80, 130, 200, .5), transparent 70%),
+    linear-gradient(180deg, #1c2b40 0%, #38394a 40%, #8c5b3b 74%, #2a1c15 100%);
 }
 h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.02em; }
 h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.01em; }
 h3 { margin: 0 0 6px; }
-a { color: var(--azul); }
-code { background: rgba(23, 52, 84, .08); border-radius: 6px; padding: 1px 6px; }
+a { color: #ffd2a6; }
+code { background: rgba(255, 255, 255, .12); border-radius: 6px; padding: 1px 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 
-/* superfícies de vidro: caixas, produtos, pedidos, tabelas e dados */
+/* painéis de vidro: caixas, produtos, pedidos, tabelas e dados */
 .caixa, .produto, .pedido, .dados, .tabela-rolagem {
-  background: var(--vidro);
+  background: var(--reflexo), var(--vidro);
   -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque);
-  border: 1px solid var(--brilho-borda);
+  border: 1px solid var(--borda);
   border-radius: var(--raio-card);
   box-shadow: var(--sombra);
 }
 
-/* topo: barra flutuante de vidro escuro */
-.topo { position: sticky; top: 10px; z-index: 20; padding: 0 12px; margin-top: 10px; color: #fff; }
+/* topo: pílula flutuante de vidro, centralizada */
+.topo { position: sticky; top: 12px; z-index: 20; padding: 0 12px; margin-top: 12px; }
 .topo-dentro {
-  max-width: 1200px; margin: 0 auto; padding: 10px 14px 10px 22px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center;
-  background: var(--vidro-escuro);
-  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, .2); border-radius: 34px;
-  box-shadow: 0 12px 34px rgba(8, 25, 48, .3), inset 0 1px 0 rgba(255, 255, 255, .28);
+  width: fit-content; max-width: 100%; margin: 0 auto; padding: 8px 12px 8px 20px; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center;
+  background: var(--reflexo), var(--vidro-escuro);
+  -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--borda); border-radius: 34px;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .22);
 }
-.marca { color: #fff; font-weight: 700; font-size: 20px; letter-spacing: -.01em; text-decoration: none; }
-#menu { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; align-items: center; }
-.menu-links, .menu-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-#menu a { color: #fff; text-decoration: none; padding: 7px 14px; border-radius: 999px; transition: background .2s; }
-#menu a:hover, #menu a:focus-visible { background: rgba(255, 255, 255, .14); }
-#menu a[aria-current="page"] { background: rgba(255, 255, 255, .24); font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
-.contador { background: var(--laranja); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; margin-left: 6px; }
+.marca { color: #fff; font-weight: 700; font-size: 19px; letter-spacing: -.01em; text-decoration: none; }
+#menu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.menu-links, .menu-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+#menu a { color: rgba(255, 255, 255, .86); text-decoration: none; padding: 7px 13px; border-radius: 999px; transition: background .2s, color .2s; }
+#menu a:hover, #menu a:focus-visible { background: rgba(255, 255, 255, .14); color: #fff; }
+#menu a[aria-current="page"] { background: rgba(255, 255, 255, .2); color: #fff; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
+.contador { background: var(--laranja); color: #fff; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; margin-left: 6px; }
 .usuario { display: inline-flex; gap: 8px; align-items: center; padding: 0 6px; }
-.link-botao { background: none; border: none; color: #fff; text-decoration: underline; font-size: 15px; cursor: pointer; padding: 7px 10px; border-radius: 999px; }
-.link-botao:hover { background: rgba(255, 255, 255, .14); }
+.link-botao { background: none; border: none; color: rgba(255, 255, 255, .86); text-decoration: underline; font-size: 15px; cursor: pointer; padding: 7px 10px; border-radius: 999px; }
+.link-botao:hover { background: rgba(255, 255, 255, .14); color: #fff; }
 
 main { max-width: 1200px; margin: 28px auto; padding: 0 20px; }
 main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteúdo só para leitores de tela */
@@ -83,12 +87,12 @@ main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteú
 /* avisos */
 .avisos { max-width: 1200px; margin: 14px auto 0; padding: 0 20px; min-height: 0; }
 .aviso {
-  margin: 0; padding: 12px 18px; border-radius: 16px; border: 1px solid rgba(34, 197, 94, .35);
-  background: rgba(240, 253, 244, .8); color: #166534;
+  margin: 0; padding: 12px 18px; border-radius: 18px; border: 1px solid rgba(74, 222, 128, .4);
+  background: rgba(20, 83, 45, .55); color: #bbf7d0;
   -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque); box-shadow: var(--sombra);
 }
-.aviso.erro { background: rgba(254, 242, 242, .82); border-color: rgba(239, 68, 68, .35); color: #991b1b; }
-.aviso.info { background: rgba(239, 246, 255, .82); border-color: rgba(59, 130, 246, .35); color: #1e40af; }
+.aviso.erro { background: rgba(127, 29, 29, .6); border-color: rgba(248, 113, 113, .45); color: #fecaca; }
+.aviso.info { background: rgba(30, 58, 138, .6); border-color: rgba(96, 165, 250, .45); color: #bfdbfe; }
 .erro-form { color: var(--vermelho); font-size: 14px; margin: 0 0 12px; }
 .dica { color: var(--cinza); font-size: 14px; }
 
@@ -99,26 +103,26 @@ main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteú
 
 /* botões */
 .btn {
-  display: inline-block; color: #fff; border: 1px solid rgba(255, 255, 255, .45); border-radius: 999px; padding: 11px 20px;
+  display: inline-block; color: #fff; border: 1px solid rgba(255, 255, 255, .4); border-radius: 999px; padding: 11px 20px;
   font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none;
   background: linear-gradient(180deg, var(--laranja-claro), var(--laranja));
-  box-shadow: 0 6px 16px rgba(255, 121, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .55);
+  box-shadow: 0 6px 18px rgba(255, 121, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .5);
   transition: transform .15s, box-shadow .2s, background .2s;
 }
 .btn:hover { background: linear-gradient(180deg, var(--laranja), var(--laranja-escuro)); transform: translateY(-1px); }
 .btn.sec {
-  background: var(--vidro-forte); color: var(--azul); border-color: var(--brilho-borda);
+  background: var(--vidro-claro); color: #fff; border-color: var(--borda);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  box-shadow: 0 4px 14px rgba(23, 52, 84, .12), inset 0 1px 0 rgba(255, 255, 255, .95);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .22);
 }
-.btn.sec:hover { background: rgba(255, 255, 255, .95); }
-.btn.perigo { background: linear-gradient(180deg, #dc3a3a, var(--vermelho)); border-color: rgba(255, 255, 255, .35); box-shadow: 0 6px 16px rgba(185, 28, 28, .3), inset 0 1px 0 rgba(255, 255, 255, .4); }
-.btn.perigo:hover { background: linear-gradient(180deg, var(--vermelho), #991b1b); }
-.btn.perigo-sec { background: var(--vidro-forte); color: var(--vermelho); border-color: rgba(185, 28, 28, .3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95); }
-.btn.perigo-sec:hover { background: rgba(254, 242, 242, .95); }
+.btn.sec:hover { background: rgba(255, 255, 255, .22); }
+.btn.perigo { background: linear-gradient(180deg, #e04848, #b91c1c); border-color: rgba(255, 255, 255, .3); box-shadow: 0 6px 18px rgba(185, 28, 28, .38), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.btn.perigo:hover { background: linear-gradient(180deg, #b91c1c, #991b1b); }
+.btn.perigo-sec { background: rgba(127, 29, 29, .35); color: #ffb4b4; border-color: rgba(248, 113, 113, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+.btn.perigo-sec:hover { background: rgba(185, 28, 28, .5); color: #fff; }
 .btn.pequeno { padding: 6px 12px; font-size: 13px; }
 .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
-:focus-visible { outline: 3px solid rgba(255, 121, 0, .55); outline-offset: 2px; }
+:focus-visible { outline: 3px solid rgba(255, 154, 61, .8); outline-offset: 2px; }
 
 /* formulários */
 .caixa { padding: 26px; margin-bottom: 20px; }
@@ -127,12 +131,14 @@ main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteú
 .campo label { font-weight: 700; font-size: 14px; }
 .campo small { color: var(--cinza); }
 .campo input[type="text"], .campo input[type="email"], .campo input[type="password"], .campo input[type="number"], .filtros input, td input[type="number"], .comprar input {
-  padding: 11px 14px; border: 1px solid var(--borda); border-radius: var(--raio-campo); font-size: 15px; color: var(--azul);
-  background: rgba(255, 255, 255, .72); box-shadow: inset 0 1px 2px rgba(23, 52, 84, .08);
+  padding: 11px 14px; border: 1px solid var(--borda); border-radius: var(--raio-campo); font-size: 15px; color: var(--texto);
+  background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .25);
 }
-.campo input:focus, .filtros input:focus, td input:focus, .comprar input:focus { outline: none; border-color: var(--laranja); background: #fff; box-shadow: 0 0 0 4px rgba(255, 121, 0, .2); }
+.campo input::placeholder, .filtros input::placeholder { color: rgba(244, 246, 250, .55); }
+.campo input:focus, .filtros input:focus, td input:focus, .comprar input:focus { outline: none; border-color: var(--laranja-claro); background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 4px rgba(255, 121, 0, .28); }
 .campo.marcar { flex-direction: row; align-items: flex-start; gap: 10px; }
 .campo.marcar label { font-weight: 400; }
+.campo.marcar input { accent-color: var(--laranja); }
 .rodape-form { margin: 16px 0 0; color: var(--cinza); font-size: 14px; }
 .acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -142,12 +148,12 @@ main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteú
 .filtros input { width: 100%; max-width: 420px; border-radius: 999px; padding-left: 18px; }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
 .produto { padding: 20px; display: flex; flex-direction: column; gap: 4px; }
-.produto.esgotado { opacity: .72; }
+.produto.esgotado { opacity: .7; }
 .produto .descricao { color: var(--cinza); margin: 0; font-size: 14px; }
 .produto .preco { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 0; }
 .produto .estoque { margin: 0; color: var(--verde); font-weight: 700; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .produto.esgotado .estoque { color: var(--vermelho); }
-.produto .estoque.pouco { color: #a14a06; }
+.produto .estoque.pouco { color: var(--amarelo); }
 .comprar { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
 .comprar input { width: 70px; padding: 10px 8px; }
 .comprar .btn { flex: 1; padding: 10px 8px; }
@@ -155,9 +161,9 @@ main:focus, main:focus-visible { outline: none; }   /* o foco vai para o conteú
 /* tabelas */
 .tabela-rolagem { overflow-x: auto; padding: 6px 16px; margin-bottom: 18px; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid rgba(23, 52, 84, .1); vertical-align: middle; }
+th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, .12); vertical-align: middle; }
 tr:last-child td { border-bottom: none; }
-th { background: rgba(23, 52, 84, .05); font-size: 14px; }
+th { background: rgba(255, 255, 255, .08); font-size: 14px; }
 th:first-child { border-radius: 12px 0 0 12px; }
 th:last-child { border-radius: 0 12px 12px 0; }
 .num { text-align: right; }
@@ -174,16 +180,16 @@ td input[type="number"] { width: 84px; text-align: right; }
 .pedido header h3 { margin: 0; }
 .pedido .data { color: var(--cinza); font-size: 14px; margin-left: auto; }
 .itens { list-style: none; padding: 0; margin: 0 0 10px; }
-.itens li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed rgba(23, 52, 84, .18); }
+.itens li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed rgba(255, 255, 255, .2); }
 .motivo { color: var(--vermelho); margin: 0 0 8px; }
 .pedido footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 
 /* selos */
-.emblema { display: inline-block; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 3px 11px; background: rgba(226, 232, 240, .9); color: var(--azul); border: 1px solid rgba(255, 255, 255, .7); }
-.emblema.confirmado { background: rgba(220, 252, 231, .92); color: #166534; }
-.emblema.cancelado, .emblema.rejeitado, .emblema.falhou { background: rgba(254, 226, 226, .92); color: #991b1b; }
-.emblema.pendente { background: rgba(254, 243, 199, .92); color: #92400e; }
-.emblema.admin { background: var(--laranja); color: #fff; }
+.emblema { display: inline-block; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 3px 11px; background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .22); }
+.emblema.confirmado { background: rgba(34, 197, 94, .26); color: #bbf7d0; border-color: rgba(74, 222, 128, .4); }
+.emblema.cancelado, .emblema.rejeitado, .emblema.falhou { background: rgba(239, 68, 68, .28); color: #fecaca; border-color: rgba(248, 113, 113, .4); }
+.emblema.pendente { background: rgba(245, 158, 11, .28); color: #fde68a; border-color: rgba(251, 191, 36, .4); }
+.emblema.admin { background: var(--laranja); color: #fff; border-color: rgba(255, 255, 255, .35); }
 
 /* meus dados */
 .dados { padding: 18px 26px; display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0 0 20px; }
@@ -192,20 +198,20 @@ td input[type="number"] { width: 84px; text-align: right; }
 
 /* janelas */
 dialog {
-  border: 1px solid var(--brilho-borda); border-radius: 28px; padding: 26px; width: min(520px, 92vw); color: var(--azul);
-  background: var(--vidro-forte);
-  -webkit-backdrop-filter: blur(32px) saturate(190%); backdrop-filter: blur(32px) saturate(190%);
-  box-shadow: 0 24px 60px rgba(8, 25, 48, .35), inset 0 1px 0 rgba(255, 255, 255, .95);
+  border: 1px solid var(--borda); border-radius: 28px; padding: 26px; width: min(520px, 92vw); color: var(--texto);
+  background: var(--reflexo), var(--vidro-forte);
+  -webkit-backdrop-filter: blur(34px) saturate(160%); backdrop-filter: blur(34px) saturate(160%);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .2);
 }
-dialog::backdrop { background: rgba(23, 52, 84, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+dialog::backdrop { background: rgba(4, 8, 16, .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
-/* sem suporte a desfoque, ou com "reduzir transparência" no sistema: superfícies opacas e legíveis */
+/* sem suporte a desfoque, ou com "reduzir transparência" no sistema: painéis opacos e legíveis */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --vidro: #fff; --vidro-forte: #fff; --vidro-fraco: #fff; --vidro-escuro: #173454; }
-  dialog::backdrop { background: rgba(23, 52, 84, .6); }
+  :root { --vidro: #1b2433; --vidro-forte: #1b2433; --vidro-escuro: #121a27; }
+  dialog::backdrop { background: rgba(4, 8, 16, .75); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --vidro: #fff; --vidro-forte: #fff; --vidro-fraco: #fff; --vidro-escuro: #173454; }
+  :root { --vidro: #1b2433; --vidro-forte: #1b2433; --vidro-escuro: #121a27; }
   .caixa, .produto, .pedido, .dados, .tabela-rolagem, .topo-dentro, .aviso, .btn.sec, dialog, dialog::backdrop {
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
@@ -216,10 +222,9 @@ dialog::backdrop { background: rgba(23, 52, 84, .38); -webkit-backdrop-filter: b
 }
 
 @media (max-width: 700px) {
-  .topo { top: 6px; padding: 0 8px; margin-top: 6px; }
-  .topo-dentro { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 16px; border-radius: 26px; }
+  .topo { top: 8px; padding: 0 8px; margin-top: 8px; }
+  .topo-dentro { width: 100%; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 16px; border-radius: 26px; }
   #menu { width: 100%; flex-direction: column; align-items: flex-start; gap: 4px; }
-  .menu-links, .menu-conta { gap: 2px 4px; }
   main, .avisos { padding-left: 16px; padding-right: 16px; }
   .duas-colunas { grid-template-columns: 1fr; }
   .dados { grid-template-columns: 1fr; gap: 2px; }
