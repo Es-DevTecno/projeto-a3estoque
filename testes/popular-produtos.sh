@@ -2,7 +2,7 @@
 # Cadastra os produtos de exemplo no banco, pela API (como o ADMIN). Pode rodar de novo: pula quem já existe.
 # Precisa de: curl e jq, e do gateway no ar. Quem for ADMIN é quem está em ADMIN_EMAILS.
 #
-#   EMAIL=seu-email@exemplo.com SENHA='SuaSenha123' bash testes/popular-produtos.sh
+#   EMAIL=E_MAIL_DO_ADMIN SENHA=SENHA_DO_ADMIN bash testes/popular-produtos.sh
 #   (GATEWAY=http://localhost:8080 é o padrão)
 set -u
 G=${GATEWAY:-http://localhost:8080}
@@ -10,7 +10,7 @@ JSON='Content-Type: application/json'
 
 if [ -z "${EMAIL:-}" ] || [ -z "${SENHA:-}" ]; then
   echo "Informe EMAIL e SENHA do ADMIN. Exemplo:"
-  echo "  EMAIL=seu-email@exemplo.com SENHA='SuaSenha123' bash testes/popular-produtos.sh"
+  echo "  EMAIL=E_MAIL_DO_ADMIN SENHA=SENHA_DO_ADMIN bash testes/popular-produtos.sh"
   exit 1
 fi
 command -v jq > /dev/null || { echo "Instale o jq (https://jqlang.github.io/jq/) e tente de novo."; exit 1; }

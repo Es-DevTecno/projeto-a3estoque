@@ -5,6 +5,15 @@ G=${GATEWAY:-http://localhost:8080}
 OK=0; FALHA=0
 JSON='Content-Type: application/json'
 
+# Contas do teste: nenhum e-mail de conta nem senha fica escrito no código.
+# ADMIN_EMAIL: um e-mail só de teste que esteja em ADMIN_EMAILS nos serviços (a conta nasce ADMIN).
+# SENHA_TESTE: opcional. Sem ela, a senha é sorteada a cada execução. Se a conta ADMIN já existir, passe a senha dela.
+: "${ADMIN_EMAIL:?Defina ADMIN_EMAIL com um e-mail que esteja em ADMIN_EMAILS}"
+ID=$(date +%s)
+ANA_EMAIL="ana-$ID@teste.invalid"
+BIA_EMAIL="bia-$ID@teste.invalid"
+SENHA=${SENHA_TESTE:-"Aa1-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"}
+
 confere() { # confere <descricao> <esperado> <obtido>
   if [ "$2" == "$3" ]; then echo "  OK    $1"; OK=$((OK+1)); else echo "  FALHA $1 (esperado $2, veio $3)"; FALHA=$((FALHA+1)); fi
 }
@@ -17,18 +26,18 @@ if [ "$LIMPAR_EMULADOR" == "sim" ]; then
 fi
 
 echo "== 1. Cadastro e login =="
-confere "cadastro sem aceitar termos é recusado" 400 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"X","email":"x@a3.com","senha":"senha1234","aceiteTermos":false}')
-confere "senha fraca é recusada" 400 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"X","email":"x@a3.com","senha":"123","aceiteTermos":true}')
-confere "cadastro do admin" 201 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Admin","email":"admin@a3.com","senha":"senha1234","aceiteTermos":true}')
-confere "cadastro da Ana" 201 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Ana","email":"ana@a3.com","senha":"senha1234","aceiteTermos":true,"aceiteMarketing":true}')
-confere "cadastro da Bia" 201 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Bia","email":"bia@a3.com","senha":"senha1234","aceiteTermos":true}')
-confere "e-mail repetido é recusado" 409 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Ana","email":"ana@a3.com","senha":"senha1234","aceiteTermos":true}')
-confere "senha errada dá 401" 401 $(status -X POST $G/auth/login -H "$JSON" -d '{"email":"ana@a3.com","senha":"errada123"}')
+confere "cadastro sem aceitar termos é recusado" 400 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"X","email":"nao-criado@teste.invalid","senha":"'"$SENHA"'","aceiteTermos":false}')
+confere "senha fraca é recusada" 400 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"X","email":"nao-criado@teste.invalid","senha":"123","aceiteTermos":true}')
+confere "cadastro do admin" 201 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Admin","email":"'"$ADMIN_EMAIL"'","senha":"'"$SENHA"'","aceiteTermos":true}')
+confere "cadastro da Ana" 201 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Ana","email":"'"$ANA_EMAIL"'","senha":"'"$SENHA"'","aceiteTermos":true,"aceiteMarketing":true}')
+confere "cadastro da Bia" 201 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Bia","email":"'"$BIA_EMAIL"'","senha":"'"$SENHA"'","aceiteTermos":true}')
+confere "e-mail repetido é recusado" 409 $(status -X POST $G/auth/cadastro -H "$JSON" -d '{"nome":"Ana","email":"'"$ANA_EMAIL"'","senha":"'"$SENHA"'","aceiteTermos":true}')
+confere "senha errada dá 401" 401 $(status -X POST $G/auth/login -H "$JSON" -d '{"email":"'"$ANA_EMAIL"'","senha":"errada123"}')
 
-login() { curl -s -X POST $G/auth/login -H "$JSON" -d "{\"email\":\"$1\",\"senha\":\"senha1234\"}" | jq -r .idToken; }
-ADMIN=$(login admin@a3.com); ANA=$(login ana@a3.com); BIA=$(login bia@a3.com)
+login() { curl -s -X POST $G/auth/login -H "$JSON" -d "{\"email\":\"$1\",\"senha\":\"$SENHA\"}" | jq -r .idToken; }
+ADMIN=$(login "$ADMIN_EMAIL"); ANA=$(login "$ANA_EMAIL"); BIA=$(login "$BIA_EMAIL")
 confere "login devolve token" true $([ ${#ANA} -gt 100 ] && echo true || echo false)
-confere "GET /auth/me com token" "ana@a3.com" "$(curl -s $G/auth/me -H "Authorization: Bearer $ANA" | jq -r .email)"
+confere "GET /auth/me com token" "$ANA_EMAIL" "$(curl -s $G/auth/me -H "Authorization: Bearer $ANA" | jq -r .email)"
 
 echo "== 2. Segurança =="
 confere "sem token não acessa pedidos" 401 $(status $G/pedidos)
@@ -91,7 +100,7 @@ confere "meus dados (acesso/portabilidade)" "2026-11" "$(curl -s $G/auth/me/dado
 confere "revogar marketing" false $(curl -s -X PUT $G/auth/me/consentimentos -H "Authorization: Bearer $ANA" -H "$JSON" -d '{"aceiteMarketing":false}' | jq .aceitaMarketing)
 confere "corrigir nome" "Ana Souza" "$(curl -s -X PATCH $G/auth/me -H "Authorization: Bearer $ANA" -H "$JSON" -d '{"nome":"Ana Souza"}' | jq -r .nome)"
 confere "excluir conta da Bia" 204 $(status -X DELETE $G/auth/me -H "Authorization: Bearer $BIA")
-confere "Bia não consegue mais logar" 401 $(status -X POST $G/auth/login -H "$JSON" -d '{"email":"bia@a3.com","senha":"senha1234"}')
+confere "Bia não consegue mais logar" 401 $(status -X POST $G/auth/login -H "$JSON" -d '{"email":"'"$BIA_EMAIL"'","senha":"'"$SENHA"'"}')
 echo "  esperando o worker anonimizar os pedidos da Bia..."
 sleep 6
 ANON=$(curl -s "$G/pedidos?todos=true" -H "Authorization: Bearer $ADMIN" | jq '[.[]] | length')

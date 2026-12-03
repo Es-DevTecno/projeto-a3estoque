@@ -90,7 +90,7 @@ No gateway, as variáveis `AUTH_URL_1`, `ESTOQUE_URL_1`, `ESTOQUE_URL_2`, `PEDID
 - [ ] Em **Environment variables**, colar no formato `NOME=valor;NOME2=valor2`. Exemplo do auth-service:
 
 ```
-TOKEN_INTERNO=cole-aqui-o-token;FIREBASE_PROJECT_ID=a3-auth;FIREBASE_CREDENCIAIS=/home/guilherme/chaves-a3/a3-auth-key.json;FIREBASE_API_KEY=cole-aqui;ADMIN_EMAILS=seu-email@exemplo.com
+TOKEN_INTERNO=cole-aqui-o-token;FIREBASE_PROJECT_ID=a3-auth;FIREBASE_CREDENCIAIS=/home/SEU_USUARIO/chaves-a3/a3-auth-key.json;FIREBASE_API_KEY=cole-aqui;ADMIN_EMAILS=SEU_EMAIL
 ```
 
 - [ ] Dica: criar uma **Compound** (Run > Edit Configurations > + > Compound) com os 5, para subir tudo com um clique.
@@ -116,13 +116,14 @@ TOKEN_INTERNO=cole-aqui-o-token;FIREBASE_PROJECT_ID=a3-auth;FIREBASE_CREDENCIAIS
 **Com curl** (tudo pelo gateway, porta 8080):
 
 ```bash
+# troque SEU_NOME, SEU_EMAIL e SUA_SENHA (senha com letras e números, mínimo 8)
 # 1. cadastro (use o e-mail que está em ADMIN_EMAILS para virar admin)
 curl -X POST localhost:8080/auth/cadastro -H "Content-Type: application/json" \
-  -d '{"nome":"Guilherme","email":"seu-email@exemplo.com","senha":"Senha1234","aceiteTermos":true}'
+  -d '{"nome":"SEU_NOME","email":"SEU_EMAIL","senha":"SUA_SENHA","aceiteTermos":true}'
 
 # 2. login: copie o "idToken" da resposta
 curl -X POST localhost:8080/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"seu-email@exemplo.com","senha":"Senha1234"}'
+  -d '{"email":"SEU_EMAIL","senha":"SUA_SENHA"}'
 
 # 3. criar produto (admin)
 curl -X POST localhost:8080/produtos -H "Authorization: Bearer COLE_O_ID_TOKEN" \
@@ -138,7 +139,7 @@ curl -X POST localhost:8080/pedidos -H "Authorization: Bearer COLE_O_ID_TOKEN" \
 
 **Com Swagger:** rodar o serviço com `SWAGGER=true` e abrir `http://localhost:8082/swagger-ui.html` (troque a porta). Chamando o serviço direto, sem passar pelo gateway, é preciso mandar o header `X-Internal-Token` com o token interno.
 
-**Teste completo** (34 verificações): `bash testes/teste-completo.sh` com tudo rodando. Atenção: só use `LIMPAR_EMULADOR=sim` no emulador; na nuvem ele não apaga nada, mas os dados de teste ficam lá (apague pelo Console depois). No teste completo os cadastros usam `admin@a3.com`, então para ele passar inteiro no Firebase de verdade o `ADMIN_EMAILS` precisa conter `admin@a3.com`.
+**Teste completo** (34 verificações): `ADMIN_EMAIL=E_MAIL_DE_TESTE bash testes/teste-completo.sh` com tudo rodando. Atenção: só use `LIMPAR_EMULADOR=sim` no emulador; na nuvem ele não apaga nada, mas os dados de teste ficam lá (apague pelo Console depois). O `ADMIN_EMAIL` do teste precisa estar em `ADMIN_EMAILS`; use um e-mail só de teste. A senha é sorteada a cada execução (ou passe `SENHA_TESTE`).
 
 # 10. Rodar com Docker (escala horizontal)
 
