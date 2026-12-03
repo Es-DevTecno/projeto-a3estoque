@@ -124,12 +124,12 @@ Suba os serviços nesta ordem: auth, estoque, pedido, worker e gateway. Clique n
 
 Para conferir se está tudo respondendo (toda chamada passa pelo gateway, na porta 8080):
 ```bash
-# cadastro
+# cadastro (troque SEU_NOME, SEU_EMAIL e SUA_SENHA; a senha precisa de 8+ caracteres, com letras e números)
 curl -X POST localhost:8080/auth/cadastro -H "Content-Type: application/json" \
-  -d '{"nome":"Guilherme","email":"seu-email@exemplo.com","senha":"Senha1234","aceiteTermos":true}'
+  -d '{"nome":"SEU_NOME","email":"SEU_EMAIL","senha":"SUA_SENHA","aceiteTermos":true}'
 # login (copie o idToken da resposta)
 curl -X POST localhost:8080/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"seu-email@exemplo.com","senha":"Senha1234"}'
+  -d '{"email":"SEU_EMAIL","senha":"SUA_SENHA"}'
 # criar produto (precisa ser ADMIN)
 curl -X POST localhost:8080/produtos -H "Authorization: Bearer COLE_O_ID_TOKEN" -H "Content-Type: application/json" \
   -d '{"nome":"Notebook","preco":3500,"quantidadeInicial":5,"estoqueMinimo":1}'
@@ -186,7 +186,7 @@ O `Configurar.java` também tem teste, em Java (`java testes/TesteConfigurar.jav
 
 **Teste de ponta a ponta:** `testes/teste-completo.sh` testa tudo pelo gateway (34 verificações): cadastro e login, ataques (token falso, header forjado, rota interna, `../`), concorrência (2 clientes na última unidade e 20 pedidos para 5 unidades: exatamente 5 confirmados), IDOR, cancelamento com devolução pelo worker e LGPD.
 
-Para rodar sem a nuvem, use o Firebase Emulator (`testes/subir-emulador.sh`), suba os serviços com `FIRESTORE_EMULATOR_HOST=127.0.0.1:8089` e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, e rode `LIMPAR_EMULADOR=sim bash testes/teste-completo.sh`. Precisa de `curl` e `jq`.
+Para rodar sem a nuvem, use o Firebase Emulator (`testes/subir-emulador.sh`), suba os serviços com `FIRESTORE_EMULATOR_HOST=127.0.0.1:8089` e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, e rode `ADMIN_EMAIL=E_MAIL_DE_TESTE LIMPAR_EMULADOR=sim bash testes/teste-completo.sh` (o e-mail precisa estar em `ADMIN_EMAILS`). Precisa de `curl` e `jq`.
 
 ## Organização do código
 
