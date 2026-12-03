@@ -4,6 +4,8 @@
 G=${GATEWAY:-http://localhost:8080}
 OK=0; FALHA=0
 JSON='Content-Type: application/json'
+TMP=$(mktemp -d)          # respostas dos pedidos em paralelo; apagada ao sair
+trap 'rm -rf "$TMP"' EXIT
 
 confere() { # confere <descricao> <esperado> <obtido>
   if [ "$2" == "$3" ]; then echo "  OK    $1"; OK=$((OK+1)); else echo "  FALHA $1 (esperado $2, veio $3)"; FALHA=$((FALHA+1)); fi
@@ -45,23 +47,23 @@ confere "admin cria produto com 1 unidade" true $([ ${#P} -gt 5 ] && echo true |
 confere "catálogo é público" 200 $(status $G/produtos)
 
 echo "== 4. CONCORRÊNCIA: Ana e Bia compram a última unidade ao mesmo tempo =="
-curl -s -o /workspace/tools/logs/t_r1 -w "%{http_code}" -X POST $G/pedidos -H "Authorization: Bearer $ANA" -H "$JSON" -d "{\"itens\":[{\"produtoId\":\"$P\",\"quantidade\":1}]}" > /workspace/tools/logs/t_s1 &
-curl -s -o /workspace/tools/logs/t_r2 -w "%{http_code}" -X POST $G/pedidos -H "Authorization: Bearer $BIA" -H "$JSON" -d "{\"itens\":[{\"produtoId\":\"$P\",\"quantidade\":1}]}" > /workspace/tools/logs/t_s2 &
+curl -s -o "$TMP"/t_r1 -w "%{http_code}" -X POST $G/pedidos -H "Authorization: Bearer $ANA" -H "$JSON" -d "{\"itens\":[{\"produtoId\":\"$P\",\"quantidade\":1}]}" > "$TMP"/t_s1 &
+curl -s -o "$TMP"/t_r2 -w "%{http_code}" -X POST $G/pedidos -H "Authorization: Bearer $BIA" -H "$JSON" -d "{\"itens\":[{\"produtoId\":\"$P\",\"quantidade\":1}]}" > "$TMP"/t_s2 &
 wait
-echo "  Ana recebeu $(cat /workspace/tools/logs/t_s1): $(jq -c '{status, erro}' /workspace/tools/logs/t_r1)"
-echo "  Bia recebeu $(cat /workspace/tools/logs/t_s2): $(jq -c '{status, erro}' /workspace/tools/logs/t_r2)"
-confere "um pedido 201 e outro 409" "201 409" "$(echo $(cat /workspace/tools/logs/t_s1) $(cat /workspace/tools/logs/t_s2) | tr ' ' '\n' | sort | tr '\n' ' ' | xargs)"
+echo "  Ana recebeu $(cat "$TMP"/t_s1): $(jq -c '{status, erro}' "$TMP"/t_r1)"
+echo "  Bia recebeu $(cat "$TMP"/t_s2): $(jq -c '{status, erro}' "$TMP"/t_r2)"
+confere "um pedido 201 e outro 409" "201 409" "$(echo $(cat "$TMP"/t_s1) $(cat "$TMP"/t_s2) | tr ' ' '\n' | sort | tr '\n' ' ' | xargs)"
 confere "estoque terminou em 0 (nunca negativo)" 0 $(curl -s $G/produtos/$P | jq .quantidade)
 
 echo "== 5. CONCORRÊNCIA pesada: 20 pedidos ao mesmo tempo para 5 unidades =="
 P2=$(curl -s -X POST $G/produtos -H "Authorization: Bearer $ADMIN" -H "$JSON" -d '{"nome":"Mouse","preco":99.90,"quantidadeInicial":5,"estoqueMinimo":1}' | jq -r .id)
-rm -f /workspace/tools/logs/t_c_*
+rm -f "$TMP"/t_c_*
 for i in $(seq 1 20); do
   T=$ANA; [ $((i % 2)) -eq 0 ] && T=$BIA
-  curl -s -o /dev/null -w "%{http_code}\n" -X POST $G/pedidos -H "Authorization: Bearer $T" -H "$JSON" -d "{\"itens\":[{\"produtoId\":\"$P2\",\"quantidade\":1}]}" > /workspace/tools/logs/t_c_$i &
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST $G/pedidos -H "Authorization: Bearer $T" -H "$JSON" -d "{\"itens\":[{\"produtoId\":\"$P2\",\"quantidade\":1}]}" > "$TMP"/t_c_$i &
 done
 wait
-SUCESSO=$(cat /workspace/tools/logs/t_c_* | grep -c 201); RECUSADO=$(cat /workspace/tools/logs/t_c_* | grep -c 409)
+SUCESSO=$(cat "$TMP"/t_c_* | grep -c 201); RECUSADO=$(cat "$TMP"/t_c_* | grep -c 409)
 echo "  201 (confirmados): $SUCESSO | 409 (sem estoque): $RECUSADO"
 echo "  esperando o worker terminar compensações (se algum pedido deu timeout)..."; sleep 8
 FINAL=$(curl -s $G/produtos/$P2 | jq .quantidade)
